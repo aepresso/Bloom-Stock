@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #FAFAF8; --surface: #FFFFFF; --primary: #2D6A4F; --accent: #B5451B;
+    --success: #52B788; --warning: #E9C46A; --danger: #E63946;
+    --text1: #1A1A1A; --text2: #6B7280; --border: #E7E5E0; --track: #ECEAE4; --card: #FBFAF6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Inter, sans-serif; background: #E9E7E1;
+    padding: 32px; display: flex; gap: 36px; align-items: flex-start; width: max-content;
+  }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+  .caption { text-align: center; font-size: 15px; font-weight: 600; color: #444; }
+  .caption small { display: block; font-weight: 400; color: #777; font-size: 12px; margin-top: 2px; }
+  .phone {
+    width: 375px; height: 780px; background: var(--bg); border-radius: 40px;
+    border: 10px solid #2b2b2b; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 18px 40px rgba(0,0,0,.25);
+  }
+  .screen { flex: 1; overflow: hidden; padding: 48px 18px 0; display: flex; flex-direction: column; gap: 14px; }
+  .serif { font-family: Georgia, 'Playfair Display', serif; }
+  .h1 { font-size: 26px; color: var(--text1); }
+  .sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .section-label { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text2); font-weight: 700; }
+
+  .cardbox {
+    background: var(--surface); border-radius: 16px; padding: 14px;
+    box-shadow: 0 2px 8px rgba(26,26,26,.06); border: 1px solid var(--border);
+  }
+  .cardhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .cardtitle { font-size: 15px; font-weight: 700; color: var(--text1); }
+  .link { font-size: 12.5px; color: var(--primary); font-weight: 600; }
+
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); }
+  .row:first-of-type { border-top: none; }
+  .dot { width: 8px; height: 8px; border-radius: 4px; flex: none; }
+  .grow { flex: 1; min-width: 0; }
+  .rname { font-size: 14px; color: var(--text1); font-weight: 600; }
+  .rmeta { font-size: 12px; color: var(--text2); }
+  .qty { font-size: 14px; font-weight: 700; color: var(--accent); }
+  .chev { color: var(--text2); font-size: 14px; }
+
+  .bar { height: 5px; background: var(--track); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 3px; background: var(--success); }
+
+  .quick { display: flex; gap: 12px; }
+  .qbtn {
+    flex: 1; border-radius: 16px; padding: 16px 12px; text-align: center;
+    display: flex; flex-direction: column; gap: 6px; align-items: center;
+  }
+  .qbtn .ic { width: 42px; height: 42px; border-radius: 21px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .qbtn span { font-size: 13px; font-weight: 700; }
+  .qbtn.solid { background: var(--primary); }
+  .qbtn.solid .ic { background: rgba(255,255,255,.18); }
+  .qbtn.solid span { color: #fff; }
+  .qbtn.ghost { background: var(--surface); border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(26,26,26,.05); }
+  .qbtn.ghost .ic { background: var(--card); }
+  .qbtn.ghost span { color: var(--primary); }
+
+  .search {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; font-size: 14px; color: var(--text2); display: flex; gap: 8px; align-items: center;
+  }
+
+  .tabbar {
+    background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; align-items: flex-end; padding: 8px 6px 20px; position: relative;
+  }
+  .tab { flex: 1; text-align: center; }
+  .tab .ti { font-size: 19px; }
+  .tab .tl { font-size: 10px; color: var(--text2); margin-top: 2px; }
+  .tab.on .tl { color: var(--primary); font-weight: 700; }
+  .fab {
+    width: 52px; height: 52px; border-radius: 26px; background: var(--primary); color: #fff;
+    font-size: 30px; line-height: 48px; text-align: center; margin: -26px 8px 0;
+    box-shadow: 0 3px 8px rgba(0,0,0,.25); flex: none;
+  }
+
+  .badge { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 9px; }
+  .b-warn { background: #FAF0D7; color: #9a7016; }
+  .b-ok { background: #E3F4EB; color: #22684a; }
+  .b-danger { background: #FCE4E7; color: #b3202c; }
+
+  .expanded { background: var(--card); border-radius: 10px; padding: 8px 10px; margin: 4px 0 6px 18px; }
+  .expanded .xrow { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); padding: 3px 0; }
+  .expanded .xrow b { color: var(--text1); font-weight: 600; }
+
+  .bigbtn {
+    background: var(--primary); color: #fff; border-radius: 14px; text-align: center;
+    padding: 15px; font-size: 15px; font-weight: 700; margin-top: auto; margin-bottom: 14px;
+  }
+  .check { width: 24px; height: 24px; border-radius: 12px; border: 2px solid var(--border); flex: none; }
+  .check.done { background: var(--success); border-color: var(--success); color: #fff; font-size: 14px; text-align: center; line-height: 21px; }
+  .strike { text-decoration: line-through; color: var(--text2); }
+
+  .seg { display: flex; background: var(--track); border-radius: 10px; padding: 3px; }
+  .seg div { flex: 1; text-align: center; font-size: 13px; padding: 7px 0; border-radius: 8px; color: var(--text2); font-weight: 600; }
+  .seg .on { background: var(--surface); color: var(--text1); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  .runbar { background: var(--primary); margin: -48px -18px 0; padding: 52px 18px 14px; color: #fff; }
+  .runbar .h1 { color: #fff; }
+  .runbar .sub { color: rgba(255,255,255,.75); }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. HOME DASHBOARD ============ -->
+<div class="col">
+  <div class="phone">
+    <div class="screen">
+      <div>
+        <div class="serif h1">Good morning 🌿</div>
+        <div class="sub">Friday, July 18 · 3 orders active</div>
+      </div>
+
+      <div class="search">🔍 Search orders, flowers, receipts…</div>
+
+      <div class="quick">
+        <div class="qbtn solid"><div class="ic">📷</div><span>Scan Receipt</span></div>
+        <div class="qbtn ghost"><div class="ic">📋</div><span>New Order</span></div>
+      </div>
+
+      <div class="cardbox">
+        <div class="cardhead">
+          <div class="cardtitle">🛒 Needs buying</div>
+          <div class="link">Shopping list →</div>
+        </div>
+        <div class="row"><span class="dot" style="background:var(--danger)"></span>
+          <div class="grow"><div class="rname">Ranunculus</div><div class="rmeta">for Chen wedding · due Sat</div></div>
+          <div class="qty">−18</div></div>
+        <div class="row"><span class="dot" style="background:var(--warning)"></span>
+          <div class="grow"><div class="rname">Garden Rose</div><div class="rmeta">2 orders need these</div></div>
+          <div class="qty">−12</div></div>
+        <div class="row"><span class="dot" style="background:var(--warning)"></span>
+          <div class="grow"><div class="rname">Eucalyptus</div><div class="rmeta">for Rivera · due Tue</div></div>
+          <div class="qty">−8</div></div>
+        <div class="rmeta" style="margin-top:8px; text-align:center;">38 stems short across 5 flowers</div>
+      </div>
+
+      <div class="cardbox">
+        <div class="cardhead">
+          <div class="cardtitle">📅 Coming up</div>
+          <div class="link">All orders →</div>
+        </div>
+        <div class="row">
+          <div class="grow"><div class="rname">Chen Wedding</div><div class="rmeta">Sat Jul 19 · 62% supplied</div>
+            <div class="bar"><i style="width:62%; background:var(--warning)"></i></div></div>
+          <span class="badge b-warn">2 short</span></div>
+        <div class="row">
+          <div class="grow"><div class="rname">Rivera Anniversary</div><div class="rmeta">Tue Jul 22 · 100% supplied</div>
+            <div class="bar"><i style="width:100%"></i></div></div>
+          <span class="badge b-ok">Ready</span></div>
+      </div>
+
+      <div class="cardbox" style="padding-bottom:10px;">
+        <div class="cardhead"><div class="cardtitle">🧾 Recent activity</div></div>
+        <div class="rmeta">Jul 16 · Receipt · 4 items · $86.50</div>
+        <div class="rmeta" style="margin-top:5px;">Jul 15 · Adjusted Peony −6 (damaged)</div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab on"><div class="ti">🏠</div><div class="tl">Home</div></div>
+      <div class="tab"><div class="ti">🛒</div><div class="tl">Shopping</div></div>
+      <div class="fab">+</div>
+      <div class="tab"><div class="ti">📋</div><div class="tl">Orders</div></div>
+      <div class="tab"><div class="ti">📦</div><div class="tl">Inventory</div></div>
+    </div>
+  </div>
+  <div class="caption">1 · Home dashboard <small>new landing screen — Stock tab dissolved into actions here + FAB</small></div>
+</div>
+
+<!-- ============ 2. SHOPPING LIST ============ -->
+<div class="col">
+  <div class="phone">
+    <div class="screen">
+      <div class="serif h1">Shopping List</div>
+      <div class="sub" style="margin-top:-8px;">5 flowers · 38 stems short</div>
+
+      <div class="cardbox" style="padding:6px 14px;">
+        <div class="row"><span class="dot" style="background:var(--danger)"></span>
+          <div class="grow"><div class="rname">Ranunculus</div><div class="rmeta">earliest: Sat Jul 19</div></div>
+          <div class="qty">−18</div><span class="chev">▾</span></div>
+        <div class="expanded">
+          <div class="xrow"><span><b>Chen Wedding</b> · Sat</span><span>needs 24 · has 12</span></div>
+          <div class="xrow"><span><b>Walk-in bouquets</b> · Sun</span><span>needs 6 · has 0</span></div>
+        </div>
+        <div class="row"><span class="dot" style="background:var(--warning)"></span>
+          <div class="grow"><div class="rname">Garden Rose</div><div class="rmeta">2 orders</div></div>
+          <div class="qty">−12</div><span class="chev">▸</span></div>
+        <div class="row"><span class="dot" style="background:var(--warning)"></span>
+          <div class="grow"><div class="rname">Eucalyptus</div><div class="rmeta">Rivera · Tue</div></div>
+          <div class="qty">−8</div><span class="chev">▸</span></div>
+        <div class="row"><span class="dot" style="background:var(--warning)"></span>
+          <div class="grow"><div class="rname">Peony</div><div class="rmeta">Chen Wedding · Sat</div></div>
+          <div class="qty">−6</div><span class="chev">▸</span></div>
+        <div class="row"><span class="dot" style="background:var(--track)"></span>
+          <div class="grow"><div class="rname">Sweet Pea</div><div class="rmeta">Walk-in · Sun</div></div>
+          <div class="qty">−4</div><span class="chev">▸</span></div>
+      </div>
+
+      <div class="bigbtn">🛍 Start shopping run</div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><div class="ti">🏠</div><div class="tl">Home</div></div>
+      <div class="tab on"><div class="ti">🛒</div><div class="tl">Shopping</div></div>
+      <div class="fab">+</div>
+      <div class="tab"><div class="ti">📋</div><div class="tl">Orders</div></div>
+      <div class="tab"><div class="ti">📦</div><div class="tl">Inventory</div></div>
+    </div>
+  </div>
+  <div class="caption">2 · Shopping list <small>rows expand to show ALL orders driving demand, not just earliest</small></div>
+</div>
+
+<!-- ============ 3. SHOPPING RUN MODE ============ -->
+<div class="col">
+  <div class="phone">
+    <div class="screen">
+      <div class="runbar">
+        <div class="serif h1">Shopping run</div>
+        <div class="sub">2 of 5 picked up · tap as you buy</div>
+        <div class="bar" style="background:rgba(255,255,255,.25); margin-top:10px;"><i style="width:40%; background:#fff;"></i></div>
+      </div>
+
+      <div class="cardbox" style="padding:6px 14px;">
+        <div class="row"><div class="check done">✓</div>
+          <div class="grow"><div class="rname strike">Ranunculus</div><div class="rmeta">got 18</div></div></div>
+        <div class="row"><div class="check done">✓</div>
+          <div class="grow"><div class="rname strike">Garden Rose</div><div class="rmeta">got 12</div></div></div>
+        <div class="row"><div class="check"></div>
+          <div class="grow"><div class="rname">Eucalyptus</div><div class="rmeta">need 8 stems</div></div>
+          <div class="qty">8</div></div>
+        <div class="row"><div class="check"></div>
+          <div class="grow"><div class="rname">Peony</div><div class="rmeta">need 6 stems</div></div>
+          <div class="qty">6</div></div>
+        <div class="row"><div class="check"></div>
+          <div class="grow"><div class="rname">Sweet Pea</div><div class="rmeta">need 4 stems</div></div>
+          <div class="qty">4</div></div>
+      </div>
+
+      <div class="cardbox" style="background:var(--card);">
+        <div class="rmeta" style="text-align:center;">When you're done, checked items pre-fill the stock-in screen — scan the receipt or confirm quantities directly.</div>
+      </div>
+
+      <div class="bigbtn">Done — stock these in →</div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><div class="ti">🏠</div><div class="tl">Home</div></div>
+      <div class="tab on"><div class="ti">🛒</div><div class="tl">Shopping</div></div>
+      <div class="fab">+</div>
+      <div class="tab"><div class="ti">📋</div><div class="tl">Orders</div></div>
+      <div class="tab"><div class="ti">📦</div><div class="tl">Inventory</div></div>
+    </div>
+  </div>
+  <div class="caption">3 · Shopping-run mode <small>check off while buying → flows straight into stock-in, pre-filled</small></div>
+</div>
+
+<!-- ============ 4. INVENTORY + RECEIPTS ============ -->
+<div class="col">
+  <div class="phone">
+    <div class="screen">
+      <div class="serif h1">Inventory</div>
+      <div class="seg"><div class="on">Stock</div><div>Receipts</div></div>
+
+      <div class="cardbox" style="padding:6px 14px;">
+        <div class="row">
+          <div class="grow"><div class="rname">Ranunculus</div><div class="rmeta">12 in stock · 24 allocated</div>
+            <div class="bar"><i style="width:50%; background:var(--danger)"></i></div></div>
+          <span class="badge b-danger">−12</span><span class="chev">▾</span></div>
+        <div class="expanded">
+          <div class="xrow"><span>→ <b>Chen Wedding</b></span><span>12 of 24 allocated</span></div>
+          <div class="xrow"><span>→ <b>Walk-in bouquets</b></span><span>0 of 6 allocated</span></div>
+          <div class="xrow" style="color:var(--primary); font-weight:600;"><span>✏️ Adjust stock</span><span></span></div>
+        </div>
+        <div class="row">
+          <div class="grow"><div class="rname">Garden Rose</div><div class="rmeta">30 in stock · 22 allocated</div>
+            <div class="bar"><i style="width:73%"></i></div></div>
+          <span class="badge b-ok">+8</span><span class="chev">▸</span></div>
+        <div class="row">
+          <div class="grow"><div class="rname">Eucalyptus</div><div class="rmeta">4 in stock · 12 allocated</div>
+            <div class="bar"><i style="width:33%; background:var(--warning)"></i></div></div>
+          <span class="badge b-warn">−8</span><span class="chev">▸</span></div>
+        <div class="row">
+          <div class="grow"><div class="rname">Peony</div><div class="rmeta">18 in stock · 18 allocated</div>
+            <div class="bar"><i style="width:100%"></i></div></div>
+          <span class="badge b-ok">even</span><span class="chev">▸</span></div>
+        <div class="row">
+          <div class="grow"><div class="rname">Sweet Pea</div><div class="rmeta">10 in stock · 0 allocated</div>
+            <div class="bar"><i style="width:100%"></i></div></div>
+          <span class="badge b-ok">+10</span><span class="chev">▸</span></div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><div class="ti">🏠</div><div class="tl">Home</div></div>
+      <div class="tab"><div class="ti">🛒</div><div class="tl">Shopping</div></div>
+      <div class="fab">+</div>
+      <div class="tab"><div class="ti">📋</div><div class="tl">Orders</div></div>
+      <div class="tab on"><div class="ti">📦</div><div class="tl">Inventory</div></div>
+    </div>
+  </div>
+  <div class="caption">4 · Inventory <small>Stock/Receipts segments — receipt history lives here now; rows expand to show allocations</small></div>
+</div>
+
+</body>
+</html>
