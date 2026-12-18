@@ -11,7 +11,9 @@
     "build:web": "expo export -p web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "check:docs": "node scripts/check-doc-links.mjs",
+    "check:secrets": "npm run build:web && node scripts/check-client-secrets.mjs"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",

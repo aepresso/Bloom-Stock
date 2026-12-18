@@ -117,5 +117,5 @@ sequenceDiagram
 | Save AI draft next to final price | Tracks estimate accuracy before any customer-facing estimate ships ([AiEstimate](data-model.md)) |
 | Allocate after deposit | Deposit paid is the commitment point (Salesforce Closed Won) |
 
-Related: [data model](data-model.md), [constitution](../.specify/memory/constitution.md),
-[types/index.ts](../types/index.ts).
+Related: [data model](data-model.md), [CI/CD](ci.md),
+[constitution](../.specify/memory/constitution.md), [types/index.ts](../types/index.ts).
