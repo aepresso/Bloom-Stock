@@ -14,15 +14,8 @@ import { flowerName } from '@/data/flowers';
 import { deriveShoppingList, fulfillmentRatio } from '@/lib/allocation';
 import { globalSearch } from '@/lib/search';
 import { useStore } from '@/lib/store';
-import { cardElevation, fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
+import { cardElevation, fontSize, numeric, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
-
-function greeting(): string {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good morning 🌿';
-  if (h < 18) return 'Good afternoon 🌿';
-  return 'Good evening 🌿';
-}
 
 function formatDue(iso: string): string {
   const d = new Date(iso);
@@ -62,11 +55,20 @@ export default function HomeScreen() {
   const lastReceipt = receipts.length > 0 ? receipts[0] : null;
   const lastAdjustment = adjustments.length > 0 ? adjustments[0] : null;
 
-  const dateLine = new Date().toLocaleDateString(undefined, {
+  // The date is the headline: the whole screen answers "what does today need?".
+  const today = new Date().toLocaleDateString(undefined, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
   });
+  const summary = !hydrated
+    ? ' '
+    : [
+        `${activeOrders.length} active order${activeOrders.length === 1 ? '' : 's'}`,
+        totalDeficit > 0
+          ? `${totalDeficit} stem${totalDeficit === 1 ? '' : 's'} to buy`
+          : 'nothing to buy',
+      ].join(', ');
 
   const searching = query.trim().length > 0;
 
@@ -76,37 +78,41 @@ export default function HomeScreen() {
       contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.greeting}>{greeting()}</Text>
-      <Text style={styles.dateLine}>
-        {dateLine} · {activeOrders.length} order{activeOrders.length === 1 ? '' : 's'} active
-      </Text>
+      <Text style={styles.title}>{today}</Text>
+      <Text style={styles.summary}>{summary}</Text>
 
       <View style={styles.searchWrap}>
         <SearchBar
           value={query}
           onChangeText={setQuery}
-          placeholder="Search orders, flowers, receipts…"
+          placeholder="Search orders, flowers, receipts"
         />
       </View>
 
       {searching ? (
-        <View style={styles.card}>
+        <View style={styles.group}>
           {results.length === 0 ? (
-            <Text style={styles.emptyText}>No matches.</Text>
+            <Text style={[styles.emptyText, styles.groupPad]}>No orders, flowers or receipts match “{query.trim()}”.</Text>
           ) : (
-            results.map((r) => {
+            results.map((r, i) => {
+              const divider = i > 0 ? styles.divider : null;
               if (r.kind === 'order') {
                 return (
                   <Pressable
                     key={`o-${r.order.id}`}
-                    style={styles.resultRow}
-                    onPress={() => router.push(`/order/${r.order.id}`)}
+                    style={[styles.row, divider]}
+                    onPress={() =>
+                      router.push(
+                        r.order.status === 'archived'
+                          ? `/order/${r.order.id}?readonly=1`
+                          : `/order/${r.order.id}`
+                      )
+                    }
                   >
-                    <Text style={styles.resultIcon}>📋</Text>
                     <View style={styles.rowBody}>
                       <Text style={styles.rowName}>{r.order.customerName}</Text>
                       <Text style={styles.rowMeta}>
-                        {r.order.status === 'archived' ? 'Archived · ' : ''}Due {formatDue(r.order.dueDate)}
+                        {r.order.status === 'archived' ? 'Archived order, ' : 'Order, '}due {formatDue(r.order.dueDate)}
                       </Text>
                     </View>
                   </Pressable>
@@ -116,13 +122,12 @@ export default function HomeScreen() {
                 return (
                   <Pressable
                     key={`f-${r.flowerId}`}
-                    style={styles.resultRow}
+                    style={[styles.row, divider]}
                     onPress={() => router.push('/inventory')}
                   >
-                    <Text style={styles.resultIcon}>🌸</Text>
                     <View style={styles.rowBody}>
                       <Text style={styles.rowName}>{flowerName(r.flowerId)}</Text>
-                      <Text style={styles.rowMeta}>View in Inventory</Text>
+                      <Text style={styles.rowMeta}>Flower, open in Inventory</Text>
                     </View>
                   </Pressable>
                 );
@@ -130,12 +135,11 @@ export default function HomeScreen() {
               return (
                 <Pressable
                   key={`r-${r.receipt.id}`}
-                  style={styles.resultRow}
+                  style={[styles.row, divider]}
                   onPress={() => router.push('/inventory?segment=receipts')}
                 >
-                  <Text style={styles.resultIcon}>🧾</Text>
                   <View style={styles.rowBody}>
-                    <Text style={styles.rowName}>Receipt · {formatDue(r.receipt.submittedAt)}</Text>
+                    <Text style={styles.rowName}>Receipt from {formatDue(r.receipt.submittedAt)}</Text>
                     <Text style={styles.rowMeta}>
                       {r.receipt.parsedItems.length} item
                       {r.receipt.parsedItems.length === 1 ? '' : 's'}
@@ -148,95 +152,99 @@ export default function HomeScreen() {
         </View>
       ) : (
         <>
-          {/* Quick actions */}
-          <View style={styles.quickRow}>
+          <View style={styles.actions}>
             <Pressable
-              style={[styles.quickBtn, styles.quickSolid]}
-              onPress={() => router.push('/stock-in?action=scan')}
-            >
-              <Text style={styles.quickIcon}>📷</Text>
-              <Text style={styles.quickSolidLabel}>Scan Receipt</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.quickBtn, styles.quickGhost]}
+              style={[styles.action, styles.actionPrimary]}
               onPress={() => router.push('/order/new')}
             >
-              <Text style={styles.quickIcon}>📋</Text>
-              <Text style={styles.quickGhostLabel}>New Order</Text>
+              <Text style={styles.actionPrimaryLabel}>New order</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.action, styles.actionSecondary]}
+              onPress={() => router.push('/stock-in?action=scan')}
+            >
+              <Text style={styles.actionSecondaryLabel}>Scan receipt</Text>
             </Pressable>
           </View>
 
-          {/* Needs buying */}
-          <View style={styles.card}>
-            <View style={styles.cardHead}>
-              <Text style={styles.cardTitle}>🛒 Needs buying</Text>
-              <Pressable onPress={() => router.push('/shopping-list')} hitSlop={8}>
-                <Text style={styles.cardLink}>Shopping list →</Text>
-              </Pressable>
-            </View>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>To buy</Text>
+            <Pressable onPress={() => router.push('/shopping-list')} hitSlop={8}>
+              <Text style={styles.sectionLink}>Shopping list</Text>
+            </Pressable>
+          </View>
+          <View style={styles.group}>
             {!hydrated ? null : shopping.length === 0 ? (
-              <Text style={styles.emptyText}>Nothing needed right now 🎉</Text>
+              <Text style={[styles.emptyText, styles.groupPad]}>
+                Every active order is covered by what you have.
+              </Text>
             ) : (
               <>
-                {shopping.slice(0, 3).map((e) => {
+                {shopping.slice(0, 3).map((e, i) => {
                   const urgent = daysUntil(e.earliestDueDate) <= 2;
                   return (
                     <Pressable
                       key={e.flowerId}
-                      style={styles.itemRow}
+                      style={[styles.row, i > 0 && styles.divider]}
                       onPress={() => router.push('/shopping-list')}
                     >
-                      <View
-                        style={[
-                          styles.dot,
-                          { backgroundColor: urgent ? theme.danger : theme.warning },
-                        ]}
-                      />
                       <View style={styles.rowBody}>
                         <Text style={styles.rowName}>{flowerName(e.flowerId)}</Text>
                         <Text style={styles.rowMeta}>
                           {e.demand.length > 1
-                            ? `${e.demand.length} orders need these`
-                            : `for ${e.demand[0]?.customerName ?? 'an order'} · due ${formatDue(e.earliestDueDate)}`}
+                            ? `${e.demand.length} orders, first due ${formatDue(e.earliestDueDate)}`
+                            : `${e.demand[0]?.customerName ?? 'An order'}, due ${formatDue(e.earliestDueDate)}`}
                         </Text>
                       </View>
-                      <Text style={styles.deficit}>−{e.deficit}</Text>
+                      <View style={styles.tag}>
+                        <Text style={[styles.tagNumber, { color: urgent ? theme.danger : theme.warning }]}>
+                          {e.deficit}
+                        </Text>
+                        <Text style={styles.tagUnit}>short</Text>
+                      </View>
                     </Pressable>
                   );
                 })}
-                <Text style={styles.cardFootnote}>
-                  {totalDeficit} stem{totalDeficit === 1 ? '' : 's'} short across {shopping.length}{' '}
-                  flower{shopping.length === 1 ? '' : 's'}
-                </Text>
+                {shopping.length > 3 ? (
+                  <Pressable
+                    style={[styles.row, styles.divider]}
+                    onPress={() => router.push('/shopping-list')}
+                  >
+                    <Text style={styles.sectionLink}>
+                      {shopping.length - 3} more flower{shopping.length - 3 === 1 ? '' : 's'} on the shopping list
+                    </Text>
+                  </Pressable>
+                ) : null}
               </>
             )}
           </View>
 
-          {/* Coming up */}
-          <View style={styles.card}>
-            <View style={styles.cardHead}>
-              <Text style={styles.cardTitle}>📅 Coming up</Text>
-              <Pressable onPress={() => router.push('/orders')} hitSlop={8}>
-                <Text style={styles.cardLink}>All orders →</Text>
-              </Pressable>
-            </View>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>Coming up</Text>
+            <Pressable onPress={() => router.push('/orders')} hitSlop={8}>
+              <Text style={styles.sectionLink}>All orders</Text>
+            </Pressable>
+          </View>
+          <View style={styles.group}>
             {!hydrated ? null : upcoming.length === 0 ? (
-              <Text style={styles.emptyText}>No active orders.</Text>
+              <Text style={[styles.emptyText, styles.groupPad]}>
+                No active orders. New ones show up here by due date.
+              </Text>
             ) : (
-              upcoming.map((o) => {
+              upcoming.map((o, i) => {
                 const pct = Math.round(fulfillmentRatio(o) * 100);
                 const ready = pct >= 100;
                 const short = o.flowers.filter((f) => f.fulfilledQuantity < f.quantity).length;
                 return (
                   <Pressable
                     key={o.id}
-                    style={styles.itemRow}
+                    style={[styles.row, i > 0 && styles.divider]}
                     onPress={() => router.push(`/order/${o.id}`)}
                   >
                     <View style={styles.rowBody}>
                       <Text style={styles.rowName}>{o.customerName}</Text>
                       <Text style={styles.rowMeta}>
-                        {formatDue(o.dueDate)} · {pct}% supplied
+                        Due {formatDue(o.dueDate)}, {pct}% in hand
                       </Text>
                       <View style={styles.track}>
                         <View
@@ -244,45 +252,56 @@ export default function HomeScreen() {
                             styles.fill,
                             {
                               width: `${Math.min(100, pct)}%`,
-                              backgroundColor: ready ? theme.success : theme.warning,
+                              backgroundColor: ready ? theme.primary : theme.warning,
                             },
                           ]}
                         />
                       </View>
                     </View>
-                    <View style={[styles.badge, ready ? styles.badgeOk : styles.badgeWarn]}>
-                      <Text style={[styles.badgeText, ready ? styles.badgeTextOk : styles.badgeTextWarn]}>
-                        {ready ? 'Ready' : `${short} short`}
-                      </Text>
-                    </View>
+                    <Text style={[styles.status, { color: ready ? theme.primary : theme.warning }]}>
+                      {ready ? 'Ready' : `${short} flower${short === 1 ? '' : 's'} short`}
+                    </Text>
                   </Pressable>
                 );
               })
             )}
           </View>
 
-          {/* Recent activity */}
           {lastReceipt || lastAdjustment ? (
-            <View style={styles.card}>
-              <View style={styles.cardHead}>
-                <Text style={styles.cardTitle}>🧾 Recent activity</Text>
+            <>
+              <View style={styles.sectionHead}>
+                <Text style={styles.sectionTitle}>Recent changes</Text>
               </View>
-              {lastReceipt ? (
-                <Pressable onPress={() => router.push('/inventory?segment=receipts')}>
-                  <Text style={styles.rowMeta}>
-                    {formatDue(lastReceipt.submittedAt)} · Receipt · {lastReceipt.parsedItems.length}{' '}
-                    item{lastReceipt.parsedItems.length === 1 ? '' : 's'}
-                  </Text>
-                </Pressable>
-              ) : null}
-              {lastAdjustment ? (
-                <Text style={[styles.rowMeta, { marginTop: spacing.xs }]}>
-                  {formatDue(lastAdjustment.createdAt)} · Adjusted {flowerName(lastAdjustment.flowerId)}{' '}
-                  {lastAdjustment.delta > 0 ? '+' : ''}
-                  {lastAdjustment.delta} ({lastAdjustment.reason})
-                </Text>
-              ) : null}
-            </View>
+              <View style={styles.group}>
+                {lastReceipt ? (
+                  <Pressable
+                    style={styles.row}
+                    onPress={() => router.push('/inventory?segment=receipts')}
+                  >
+                    <View style={styles.rowBody}>
+                      <Text style={styles.rowName}>Receipt filed</Text>
+                      <Text style={styles.rowMeta}>
+                        {formatDue(lastReceipt.submittedAt)}, {lastReceipt.parsedItems.length} item
+                        {lastReceipt.parsedItems.length === 1 ? '' : 's'}
+                      </Text>
+                    </View>
+                  </Pressable>
+                ) : null}
+                {lastAdjustment ? (
+                  <View style={[styles.row, lastReceipt ? styles.divider : null]}>
+                    <View style={styles.rowBody}>
+                      <Text style={styles.rowName}>
+                        {flowerName(lastAdjustment.flowerId)} {lastAdjustment.delta > 0 ? '+' : ''}
+                        {lastAdjustment.delta}
+                      </Text>
+                      <Text style={styles.rowMeta}>
+                        {formatDue(lastAdjustment.createdAt)}, {lastAdjustment.reason}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+            </>
           ) : null}
         </>
       )}
@@ -293,100 +312,97 @@ export default function HomeScreen() {
 function createStyles(theme: ThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.background },
-    content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
-    greeting: { fontFamily: typography.display, fontSize: fontSize.header, color: theme.textPrimary },
-    dateLine: {
+    content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl * 2 },
+    title: {
+      fontFamily: typography.display,
+      fontSize: fontSize.header,
+      fontWeight: '700',
+      letterSpacing: -0.6,
+      color: theme.textPrimary,
+    },
+    summary: {
       fontFamily: typography.body,
-      fontSize: fontSize.caption,
+      fontSize: fontSize.body,
       color: theme.textSecondary,
       marginTop: 2,
-      marginBottom: spacing.md,
+      marginBottom: spacing.lg,
     },
     searchWrap: { marginBottom: spacing.xs },
 
-    quickRow: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md },
-    quickBtn: {
+    actions: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
+    action: {
       flex: 1,
-      borderRadius: radius.lg,
-      paddingVertical: spacing.lg,
+      borderRadius: radius.md,
+      paddingVertical: spacing.md + 2,
       alignItems: 'center',
-      gap: spacing.xs,
     },
-    quickSolid: { backgroundColor: theme.primary },
-    quickGhost: {
-      backgroundColor: theme.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.border,
-      ...cardElevation(theme),
-    },
-    quickIcon: { fontSize: 22 },
-    quickSolidLabel: { fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '700', color: '#fff' },
-    quickGhostLabel: {
+    actionPrimary: { backgroundColor: theme.primary },
+    actionSecondary: { backgroundColor: theme.surface, ...cardElevation(theme) },
+    actionPrimaryLabel: {
       fontFamily: typography.body,
       fontSize: fontSize.body,
-      fontWeight: '700',
-      color: theme.primary,
+      fontWeight: '600',
+      color: theme.surface,
+    },
+    actionSecondaryLabel: {
+      fontFamily: typography.body,
+      fontSize: fontSize.body,
+      fontWeight: '600',
+      color: theme.textPrimary,
     },
 
-    card: {
-      backgroundColor: theme.surface,
-      borderRadius: radius.lg,
-      padding: spacing.lg,
-      marginBottom: spacing.md,
-      ...cardElevation(theme),
-    },
-    cardHead: {
+    sectionHead: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'baseline',
+      marginTop: spacing.xl,
       marginBottom: spacing.sm,
     },
-    cardTitle: { fontFamily: typography.body, fontSize: fontSize.subtitle, fontWeight: '700', color: theme.textPrimary },
-    cardLink: { fontFamily: typography.body, fontSize: fontSize.caption, fontWeight: '600', color: theme.primary },
-    cardFootnote: {
+    sectionTitle: {
       fontFamily: typography.body,
-      fontSize: fontSize.caption,
-      color: theme.textSecondary,
-      textAlign: 'center',
-      marginTop: spacing.sm,
+      fontSize: fontSize.subtitle,
+      fontWeight: '700',
+      color: theme.textPrimary,
     },
+    sectionLink: { fontFamily: typography.body, fontSize: fontSize.body, color: theme.primary },
 
-    itemRow: {
+    group: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.lg,
+      paddingHorizontal: spacing.lg,
+      ...cardElevation(theme),
+    },
+    groupPad: { paddingVertical: spacing.lg },
+    row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
-      paddingVertical: spacing.sm,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.border,
+      gap: spacing.md,
+      paddingVertical: spacing.md,
     },
-    resultRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      paddingVertical: spacing.sm,
-    },
-    resultIcon: { fontSize: 18 },
-    dot: { width: 8, height: 8, borderRadius: 4 },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
     rowBody: { flex: 1, minWidth: 0 },
     rowName: { fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '600', color: theme.textPrimary },
-    rowMeta: { fontFamily: typography.body, fontSize: fontSize.caption, color: theme.textSecondary },
-    deficit: { fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '700', color: theme.accent },
+    rowMeta: {
+      fontFamily: typography.body,
+      fontSize: fontSize.caption + 1,
+      color: theme.textSecondary,
+      marginTop: 1,
+    },
 
+    // Bucket tag: the stem count is the loudest element on the screen.
+    tag: { alignItems: 'flex-end', minWidth: 48 },
+    tagNumber: { fontFamily: typography.body, fontSize: 26, lineHeight: 28, ...numeric },
+    tagUnit: { fontFamily: typography.body, fontSize: fontSize.caption, color: theme.textSecondary },
+
+    status: { fontFamily: typography.body, fontSize: fontSize.caption + 1, fontWeight: '600' },
     track: {
-      height: 5,
-      borderRadius: 3,
+      height: 4,
+      borderRadius: 2,
       backgroundColor: theme.progressTrack,
       overflow: 'hidden',
-      marginTop: spacing.xs,
+      marginTop: spacing.sm,
     },
-    fill: { height: '100%', borderRadius: 3 },
-
-    badge: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm },
-    badgeOk: { backgroundColor: theme.progressTrack },
-    badgeWarn: { backgroundColor: theme.progressTrack },
-    badgeText: { fontFamily: typography.body, fontSize: fontSize.caption, fontWeight: '700' },
-    badgeTextOk: { color: theme.success },
-    badgeTextWarn: { color: theme.accent },
+    fill: { height: '100%', borderRadius: 2 },
 
     emptyText: { fontFamily: typography.body, fontSize: fontSize.body, color: theme.textSecondary },
   });

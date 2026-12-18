@@ -55,7 +55,7 @@ export function PriceField({
   const styles = createStyles(theme);
   return (
     <View style={styles.field}>
-      <FieldLabel>Total Price</FieldLabel>
+      <FieldLabel>Total price</FieldLabel>
       <View style={styles.priceRow}>
         <Text style={styles.pricePrefix}>$</Text>
         <TextInput
@@ -137,7 +137,7 @@ export function DueDateField({
   if (Platform.OS === 'web') {
     return (
       <View style={styles.field}>
-        <FieldLabel>Due Date</FieldLabel>
+        <FieldLabel>Due date</FieldLabel>
         {createElement('input', {
           type: 'date',
           value: toLocalDateString(date),
@@ -155,7 +155,7 @@ export function DueDateField({
 
   return (
     <View style={styles.field}>
-      <FieldLabel>Due Date</FieldLabel>
+      <FieldLabel>Due date</FieldLabel>
       {Platform.OS === 'android' && (
         <Pressable style={styles.input} onPress={() => setShow(true)}>
           <Text style={styles.inputText}>{date.toLocaleDateString()}</Text>
@@ -183,7 +183,7 @@ function webDateInputStyle(theme: ThemeTokens): Record<string, string | number> 
     border: `1px solid ${theme.border}`,
     borderRadius: radius.md,
     padding: spacing.md,
-    fontFamily: typography.body,
+    fontFamily: typography.body ?? 'inherit',
     fontSize: fontSize.body,
     color: theme.textPrimary,
     width: '100%',
@@ -216,14 +216,14 @@ export function PhotoPicker({
 
   return (
     <View style={styles.field}>
-      <FieldLabel>Reference Photo</FieldLabel>
+      <FieldLabel>Reference photo</FieldLabel>
       {uri ? <Image source={{ uri }} style={styles.photo} contentFit="cover" /> : null}
       <View style={styles.photoRow}>
         <Pressable style={styles.photoBtn} onPress={() => pick(true)}>
-          <Text style={styles.photoBtnText}>📷 Camera</Text>
+          <Text style={styles.photoBtnText}>Take photo</Text>
         </Pressable>
         <Pressable style={styles.photoBtn} onPress={() => pick(false)}>
-          <Text style={styles.photoBtnText}>📁 Library</Text>
+          <Text style={styles.photoBtnText}>Choose photo</Text>
         </Pressable>
         {uri ? (
           <Pressable style={styles.photoBtn} onPress={() => onChange(undefined)}>
@@ -240,11 +240,10 @@ function createStyles(theme: ThemeTokens) {
     field: { marginBottom: spacing.lg },
     label: {
       fontFamily: typography.body,
-      fontSize: fontSize.caption,
+      fontSize: fontSize.caption + 1,
+      fontWeight: '600',
       color: theme.textSecondary,
-      marginBottom: spacing.xs,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
+      marginBottom: spacing.xs + 2,
     },
     input: {
       backgroundColor: theme.surface,
@@ -291,13 +290,13 @@ function createStyles(theme: ThemeTokens) {
     segmentItem: { flex: 1, paddingVertical: spacing.md, alignItems: 'center' },
     segmentItemActive: { backgroundColor: theme.primary },
     segmentText: { fontFamily: typography.body, fontSize: fontSize.body, color: theme.textSecondary },
-    segmentTextActive: { color: '#fff', fontWeight: '600' },
+    segmentTextActive: { color: theme.surface, fontWeight: '600' },
     photo: { width: '100%', height: 160, borderRadius: radius.lg, marginBottom: spacing.sm },
     photoRow: { flexDirection: 'row', gap: spacing.sm },
     photoBtn: {
       paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderRadius: radius.sm,
+      paddingVertical: spacing.sm + 2,
+      borderRadius: radius.md,
       backgroundColor: theme.surface,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,

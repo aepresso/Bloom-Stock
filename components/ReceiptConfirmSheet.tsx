@@ -69,7 +69,7 @@ export function ReceiptConfirmSheet({ visible, items, onCancel, onConfirm }: Pro
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
       <View style={styles.root}>
-        <Text style={styles.title}>Confirm Receipt</Text>
+        <Text style={styles.title}>Check receipt</Text>
         <FlatList
           data={lines}
           keyExtractor={(_, i) => String(i)}
@@ -145,7 +145,7 @@ export function ReceiptConfirmSheet({ visible, items, onCancel, onConfirm }: Pro
             <Text style={styles.cancelText}>Cancel</Text>
           </Pressable>
           <Pressable style={styles.confirmBtn} onPress={confirm}>
-            <Text style={styles.confirmText}>Confirm → Update Inventory</Text>
+            <Text style={styles.confirmText}>Add to inventory</Text>
           </Pressable>
         </View>
       </View>
@@ -272,7 +272,7 @@ function createStyles(theme: ThemeTokens) {
       paddingVertical: spacing.md,
       alignItems: 'center',
     },
-    confirmText: { color: '#fff', fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '700' },
+    confirmText: { color: theme.surface, fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '600' },
     matchModalBackdrop: {
       flex: 1,
       backgroundColor: 'rgba(0,0,0,0.35)',

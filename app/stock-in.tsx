@@ -149,13 +149,13 @@ export default function StockInScreen() {
 
       <View style={styles.actions}>
         <Pressable style={styles.actionBtn} onPress={() => start(true)}>
-          <Text style={styles.actionText}>📷 Scan Receipt</Text>
+          <Text style={styles.actionText}>Scan receipt</Text>
         </Pressable>
         <Pressable style={styles.actionBtn} onPress={() => start(false)}>
-          <Text style={styles.actionText}>📁 Upload Photo</Text>
+          <Text style={styles.actionText}>Upload photo</Text>
         </Pressable>
         <Pressable style={styles.actionBtn} onPress={openManual}>
-          <Text style={styles.actionText}>✏️ Manual Entry</Text>
+          <Text style={styles.actionText}>Enter by hand</Text>
         </Pressable>
       </View>
 
@@ -184,7 +184,7 @@ export default function StockInScreen() {
         onRequestClose={() => setPipeline({ phase: 'idle' })}
       >
         <View style={[styles.manualRoot, { paddingTop: insets.top + spacing.lg }]}>
-          <Text style={styles.title}>Manual Entry</Text>
+          <Text style={styles.title}>Stock in</Text>
           <Text style={styles.manualHint}>
             Add the flowers you bought. Price defaults to each flower&apos;s last recorded price.
           </Text>
@@ -207,7 +207,7 @@ export default function StockInScreen() {
               <Text style={styles.sheetCancelText}>Cancel</Text>
             </Pressable>
             <Pressable style={styles.confirmBtn} onPress={onConfirmManual}>
-              <Text style={styles.confirmText}>Confirm → Update Inventory</Text>
+              <Text style={styles.confirmText}>Add to inventory</Text>
             </Pressable>
           </View>
         </View>
@@ -219,7 +219,7 @@ export default function StockInScreen() {
 function createStyles(theme: ThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.background, padding: spacing.lg },
-    title: { fontFamily: typography.display, fontSize: fontSize.header, color: theme.textPrimary },
+    title: { fontFamily: typography.display, fontSize: fontSize.header, fontWeight: '700', letterSpacing: -0.6, color: theme.textPrimary },
     hint: {
       fontFamily: typography.body,
       fontSize: fontSize.body,
@@ -268,6 +268,6 @@ function createStyles(theme: ThemeTokens) {
       paddingVertical: spacing.md,
       alignItems: 'center',
     },
-    confirmText: { color: '#fff', fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '700' },
+    confirmText: { color: theme.surface, fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '600' },
   });
 }

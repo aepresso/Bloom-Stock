@@ -45,11 +45,19 @@ export function globalSearch(
 
   const results: GlobalSearchResult[] = [];
 
-  for (const order of orders) {
-    if (!orderMatchesQuery(order, q)) continue;
-    results.push({ kind: 'order', order });
-    if (results.length >= MAX_PER_KIND) break;
-  }
+  // Rank before capping: a repeat customer's archived orders must not push the
+  // order she is working on now out of the top MAX_PER_KIND.
+  const matchedOrders = orders
+    .filter((order) => orderMatchesQuery(order, q))
+    .sort(
+      (a, b) =>
+        Number(a.status !== 'active') - Number(b.status !== 'active') ||
+        (a.status === 'active'
+          ? a.dueDate.localeCompare(b.dueDate)
+          : (b.archivedAt ?? b.dueDate).localeCompare(a.archivedAt ?? a.dueDate))
+    )
+    .slice(0, MAX_PER_KIND);
+  for (const order of matchedOrders) results.push({ kind: 'order', order });
 
   const matchedFlowers = FLOWERS.filter((f) => f.name.toLowerCase().includes(q)).slice(
     0,

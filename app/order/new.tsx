@@ -8,7 +8,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  Alert,
   Animated,
   KeyboardAvoidingView,
   Platform,
@@ -25,7 +24,9 @@ import { DueDateField, PhotoPicker, PriceField, Segmented, TextField } from '@/c
 import { FlowerPickerGrid } from '@/components/FlowerPickerGrid';
 import { useOrders } from '@/hooks/useOrders';
 import { useRecencyOrder } from '@/hooks/useRecencyOrder';
+import { confirmAction } from '@/lib/confirm';
 import { deleteImage } from '@/lib/images';
+import { parsePrice } from '@/lib/price';
 import { draftOrderStore } from '@/lib/storage';
 import { fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
@@ -104,24 +105,23 @@ export default function NewOrderScreen() {
       if (!active) return;
       const hasContent = !!draft && (!!draft.customerName || (draft.flowers?.length ?? 0) > 0);
       if (draft && hasContent) {
-        Alert.alert('Resume draft?', 'You have an unsaved order in progress.', [
-          {
-            text: 'Discard',
-            style: 'destructive',
-            onPress: () => {
-              void deleteImage(draft.referencePhotoUri);
-              void draftOrderStore.clear();
-              setDraftChecked(true);
-            },
+        // Until this is answered, nothing is autosaved, so it must work on web too
+        // (Alert.alert is a no-op there and the draft was never resumed or saved).
+        confirmAction({
+          title: 'Resume draft?',
+          message: 'You have an unsaved order in progress.',
+          cancelLabel: 'Discard',
+          confirmLabel: 'Resume',
+          onConfirm: () => {
+            applyDraft(draft);
+            setDraftChecked(true);
           },
-          {
-            text: 'Resume',
-            onPress: () => {
-              applyDraft(draft);
-              setDraftChecked(true);
-            },
+          onCancel: () => {
+            void deleteImage(draft.referencePhotoUri);
+            void draftOrderStore.clear();
+            setDraftChecked(true);
           },
-        ]);
+        });
       } else {
         setDraftChecked(true);
       }
@@ -134,6 +134,7 @@ export default function NewOrderScreen() {
   // Persist the draft on every change once the resume decision is made.
   useEffect(() => {
     if (!draftChecked) return;
+    const draftPrice = parsePrice(totalPrice);
     const draft: DraftOrder = {
       customerName,
       instagramHandle,
@@ -141,7 +142,7 @@ export default function NewOrderScreen() {
       dueDate,
       deliveryType,
       paymentStatus,
-      totalPrice: totalPrice.trim() ? Number(totalPrice) : undefined,
+      totalPrice: draftPrice.ok ? draftPrice.value : undefined,
       notes,
       referencePhotoUri,
       flowers: Object.entries(quantities)
@@ -177,11 +178,15 @@ export default function NewOrderScreen() {
     .filter(([, q]) => q > 0)
     .map(([flowerId, quantity]) => ({ flowerId, quantity, fulfilledQuantity: 0 }));
 
+  const price = parsePrice(totalPrice);
   const dueDateValid =
     !!dueDate && new Date(dueDate).getTime() >= new Date(todayIso()).setHours(0, 0, 0, 0);
-  const isValid = customerName.trim().length > 0 && dueDateValid && flowers.length >= 1;
+  const isValid =
+    customerName.trim().length > 0 && dueDateValid && flowers.length >= 1 && price.ok;
 
-  const validationMessage = describeMissingFields(customerName, dueDateValid, flowers.length >= 1);
+  const validationMessage = price.ok
+    ? describeMissingFields(customerName, dueDateValid, flowers.length >= 1)
+    : 'Enter the total price as a number, like 45 or 45.50';
 
   const runShake = () => {
     Animated.sequence([
@@ -205,7 +210,7 @@ export default function NewOrderScreen() {
       dueDate,
       deliveryType,
       paymentStatus,
-      totalPrice: totalPrice.trim() ? Number(totalPrice) : undefined,
+      totalPrice: price.ok ? price.value : undefined,
       notes: notes.trim() || undefined,
       referencePhotoUri,
       flowers,
@@ -221,10 +226,10 @@ export default function NewOrderScreen() {
     >
       <View style={styles.stepsHeader}>
         <Pressable onPress={() => goTo(0)} hitSlop={8}>
-          <Text style={[styles.stepTab, step === 0 && styles.stepTabActive]}>1 · Customer</Text>
+          <Text style={[styles.stepTab, step === 0 && styles.stepTabActive]}>1. Customer</Text>
         </Pressable>
         <Pressable onPress={() => goTo(1)} hitSlop={8}>
-          <Text style={[styles.stepTab, step === 1 && styles.stepTabActive]}>2 · Flowers</Text>
+          <Text style={[styles.stepTab, step === 1 && styles.stepTabActive]}>2. Flowers</Text>
         </Pressable>
       </View>
 
@@ -236,20 +241,20 @@ export default function NewOrderScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <TextField
-              label="Customer Name"
+              label="Customer name"
               value={customerName}
               onChangeText={setCustomerName}
               placeholder="Jane Doe"
             />
             <TextField
-              label="Instagram Handle"
+              label="Instagram handle"
               value={instagramHandle}
               onChangeText={setInstagramHandle}
               placeholder="@handle"
               autoCapitalize="none"
             />
             <TextField
-              label="Phone Number"
+              label="Phone number"
               value={phoneNumber}
               onChangeText={setPhoneNumber}
               placeholder="5551234567"
@@ -266,26 +271,26 @@ export default function NewOrderScreen() {
               ]}
             />
             <Segmented
-              label="Payment Status"
+              label="Payment"
               value={paymentStatus}
               onChange={setPaymentStatus}
               options={[
-                { value: 'unpaid', label: 'Unpaid' },
-                { value: 'partial', label: 'Partial' },
-                { value: 'paid', label: 'Paid' },
+                { value: 'unpaid', label: 'Not paid' },
+                { value: 'partial', label: 'Deposit' },
+                { value: 'paid', label: 'Paid in full' },
               ]}
             />
             <PriceField value={totalPrice} onChange={setTotalPrice} />
             <TextField
-              label="Special Notes"
+              label="Notes"
               value={notes}
               onChangeText={setNotes}
-              placeholder="Anything to remember…"
+              placeholder="Colors, card message, allergies"
               multiline
             />
             <PhotoPicker uri={referencePhotoUri} onChange={setReferencePhotoUri} />
             <Pressable style={styles.nextBtn} onPress={() => goTo(1)}>
-              <Text style={styles.nextBtnText}>Next: Add Flowers →</Text>
+              <Text style={styles.nextBtnText}>Next: choose flowers</Text>
             </Pressable>
           </ScrollView>
         </View>
@@ -310,7 +315,7 @@ export default function NewOrderScreen() {
             style={[styles.saveBtn, !isValid && styles.saveBtnDisabled]}
             onPress={onSave}
           >
-            <Text style={styles.saveBtnText}>Save Order</Text>
+            <Text style={[styles.saveBtnText, !isValid && styles.saveBtnTextDisabled]}>Save order</Text>
           </Pressable>
         </Animated.View>
       </View>
@@ -339,20 +344,20 @@ function createStyles(theme: ThemeTokens) {
       paddingVertical: spacing.md,
     },
     stepTab: { fontFamily: typography.body, fontSize: fontSize.body, color: theme.textSecondary },
-    stepTabActive: { color: theme.primary, fontWeight: '700' },
+    stepTabActive: { color: theme.textPrimary, fontWeight: '700' },
     panels: { flex: 1, flexDirection: 'row' },
     panel: { flex: 1 },
     scroll: { padding: spacing.lg, paddingBottom: spacing.xl },
     nextBtn: {
       backgroundColor: theme.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.primary,
+      borderWidth: 1,
+      borderColor: theme.border,
       borderRadius: radius.md,
       paddingVertical: spacing.md,
       alignItems: 'center',
       marginTop: spacing.sm,
     },
-    nextBtnText: { fontFamily: typography.body, fontSize: fontSize.body, color: theme.primary },
+    nextBtnText: { fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '600', color: theme.textPrimary },
     footer: {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.md,
@@ -363,11 +368,12 @@ function createStyles(theme: ThemeTokens) {
     saveBtn: {
       backgroundColor: theme.primary,
       borderRadius: radius.md,
-      paddingVertical: spacing.md,
+      paddingVertical: spacing.md + 2,
       alignItems: 'center',
     },
     saveBtnDisabled: { backgroundColor: theme.progressTrack },
-    saveBtnText: { color: '#fff', fontFamily: typography.body, fontSize: fontSize.subtitle, fontWeight: '700' },
+    saveBtnTextDisabled: { color: theme.textSecondary },
+    saveBtnText: { color: theme.surface, fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '600' },
     validationError: {
       fontFamily: typography.body,
       fontSize: fontSize.caption,

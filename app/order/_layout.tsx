@@ -14,12 +14,12 @@ export default function OrderLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: theme.background },
         headerTintColor: theme.primary,
-        headerTitleStyle: { fontFamily: typography.display, color: theme.textPrimary },
+        headerTitleStyle: { fontFamily: typography.display, fontWeight: '600', color: theme.textPrimary },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: theme.background },
       }}
     >
-      <Stack.Screen name="new" options={{ title: 'New Order', presentation: 'modal' }} />
+      <Stack.Screen name="new" options={{ title: 'New order', presentation: 'modal' }} />
       <Stack.Screen name="[id]" options={{ title: 'Order' }} />
     </Stack>
   );

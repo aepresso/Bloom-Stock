@@ -148,7 +148,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const archiveOrder = useCallback<StoreValue['archiveOrder']>((id) => {
     setState((prev) => {
       const order = prev.orders.find((o) => o.id === id);
-      if (!order) return prev;
+      // Only an active order can be delivered. Re-archiving would run
+      // consumeForArchive again and remove its stems from inventory twice.
+      if (!order || order.status !== 'active') return prev;
       // Consume stock for the delivered order BEFORE reallocation (SPEC §6).
       const inventory = consumeForArchive(order, prev.inventory);
       const orders = prev.orders.map((o) =>
