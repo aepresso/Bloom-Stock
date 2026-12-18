@@ -1,5 +1,9 @@
 # Data Model: BloomStock v1
 
+> The v2 target model (backend, customers, intake inbox) is diagrammed in
+> [docs/data-model.md](../../docs/data-model.md), with the system layout in
+> [docs/architecture.md](../../docs/architecture.md).
+
 Source of truth for field-level detail is `SPEC.md` section 4. This document adds: the constitution-mandated multi-user-ready field, validation rules pulled from spec page behaviors, state transitions, and derived (non-stored) values, so implementers don't have to cross-reference the narrative spec for every rule.
 
 ---
