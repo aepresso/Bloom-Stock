@@ -1,14 +1,16 @@
-// Inventory row (SPEC §5.5). On hand / spoken for / available with a usage bar, last
-// price + unit + date, a ⚠️ badge when fully allocated against live demand, and a
-// pencil to open the manual-adjust sheet. Flow redesign: tapping the row expands it
+// Inventory row (SPEC §5.5). The free stem count is the row's tag; on hand and
+// spoken-for sit underneath with a usage bar, last price + unit + date, a quiet
+// "all spoken for" note when live demand has used every stem, and an Adjust link
+// that opens the manual-adjust sheet. Flow redesign: tapping the row expands it
 // to show which active orders its allocated stems are committed to.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useGroupedList } from '@/components/GroupedList';
 import { flowerName } from '@/data/flowers';
 import type { InventoryRowData } from '@/hooks/useInventory';
 import type { DemandLine } from '@/lib/allocation';
-import { cardElevation, fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
+import { fontSize, numeric, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
 
 function formatDate(iso?: string): string | null {
@@ -36,43 +38,47 @@ export function InventoryRow({
 }) {
   const theme = useTheme();
   const styles = createStyles(theme);
+  const grouped = useGroupedList();
   const fullyAllocated = item.availableStock === 0 && item.hasUnmetDemand;
   const usedPct =
     item.totalStock > 0 ? Math.round((item.allocatedStock / item.totalStock) * 100) : 0;
   const date = formatDate(item.lastReceiptDate);
 
   return (
-    <Pressable style={[styles.row, fullyAllocated && styles.rowWarn]} onPress={onToggle}>
+    <Pressable style={grouped.row} onPress={onToggle} accessibilityState={{ expanded }}>
       <View style={styles.headerLine}>
-        <Text style={styles.name}>{flowerName(item.flowerId)}</Text>
-        <View style={styles.headerActions}>
-          <Pressable onPress={onAdjust} hitSlop={8}>
-            <Text style={styles.pencil}>✏️</Text>
-          </Pressable>
-          <Text style={styles.chevron}>{expanded ? '▾' : '▸'}</Text>
+        <View style={styles.body}>
+          <Text style={styles.name}>{flowerName(item.flowerId)}</Text>
+          <Text style={styles.stats}>
+            {item.totalStock} on hand, {item.allocatedStock} for orders
+          </Text>
+        </View>
+        <View style={styles.tag}>
+          <Text style={[styles.tagNumber, item.availableStock === 0 && styles.tagNumberZero]}>
+            {item.availableStock}
+          </Text>
+          <Text style={styles.tagUnit}>free</Text>
         </View>
       </View>
 
-      <Text style={styles.stats}>
-        On hand: {item.totalStock} · Spoken for: {item.allocatedStock}
-      </Text>
-
-      <View style={styles.barRow}>
-        <Text style={styles.available}>Available: {item.availableStock}</Text>
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${usedPct}%` }, fullyAllocated && styles.fillWarn]} />
-        </View>
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${usedPct}%` }, fullyAllocated && styles.fillWarn]} />
       </View>
 
-      <Text style={styles.price}>
-        {item.lastPrice != null
-          ? `Last price: $${item.lastPrice.toFixed(2)}/${item.lastPriceUnit ?? 'stem'}${
-              date ? ` (${date})` : ''
-            }`
-          : 'No price data'}
-      </Text>
-
-      {fullyAllocated ? <Text style={styles.warnBadge}>⚠️ Fully allocated</Text> : null}
+      <View style={styles.footLine}>
+        <Text style={styles.price}>
+          {fullyAllocated
+            ? item.totalStock === 0
+              ? 'None in stock'
+              : 'All spoken for'
+            : item.lastPrice != null
+              ? `$${item.lastPrice.toFixed(2)} per ${item.lastPriceUnit ?? 'stem'}${date ? `, ${date}` : ''}`
+              : 'No price yet'}
+        </Text>
+        <Pressable onPress={onAdjust} hitSlop={10}>
+          <Text style={styles.adjust}>Adjust</Text>
+        </Pressable>
+      </View>
 
       {expanded ? (
         <View style={styles.expansion}>
@@ -86,10 +92,10 @@ export function InventoryRow({
                 onPress={() => onOpenOrder(a.orderId)}
               >
                 <Text style={styles.allocName} numberOfLines={1}>
-                  → {a.customerName}
+                  {a.customerName}
                 </Text>
                 <Text style={styles.allocMeta}>
-                  {a.fulfilledQuantity} of {a.quantity} allocated
+                  {a.fulfilledQuantity} of {a.quantity} set aside
                 </Text>
               </Pressable>
             ))
@@ -102,64 +108,62 @@ export function InventoryRow({
 
 function createStyles(theme: ThemeTokens) {
   return StyleSheet.create({
-    row: {
-      backgroundColor: theme.surface,
-      borderRadius: radius.lg,
-      padding: spacing.lg,
-      marginBottom: spacing.md,
-      ...cardElevation(theme),
+    headerLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    body: { flex: 1, minWidth: 0 },
+    name: {
+      fontFamily: typography.body,
+      fontSize: fontSize.subtitle,
+      fontWeight: '600',
+      color: theme.textPrimary,
     },
-    rowWarn: { borderColor: theme.warning, borderWidth: 1.5 },
-    headerLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-    name: { fontFamily: typography.display, fontSize: fontSize.subtitle, color: theme.textPrimary },
-    pencil: { fontSize: 18 },
-    chevron: { fontSize: 14, color: theme.textSecondary },
+    stats: {
+      fontFamily: typography.body,
+      fontSize: fontSize.caption + 1,
+      color: theme.textSecondary,
+      marginTop: 1,
+    },
+    tag: { alignItems: 'flex-end', minWidth: 48 },
+    tagNumber: { fontFamily: typography.body, fontSize: 26, lineHeight: 28, color: theme.textPrimary, ...numeric },
+    tagNumberZero: { color: theme.textSecondary },
+    tagUnit: { fontFamily: typography.body, fontSize: fontSize.caption, color: theme.textSecondary },
+    track: {
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: theme.progressTrack,
+      overflow: 'hidden',
+      marginTop: spacing.sm,
+    },
+    fill: { height: '100%', borderRadius: 2, backgroundColor: theme.primary },
+    fillWarn: { backgroundColor: theme.warning },
+    footLine: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: spacing.sm,
+    },
+    price: { fontFamily: typography.body, fontSize: fontSize.caption + 1, color: theme.textSecondary },
+    adjust: { fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '600', color: theme.primary },
     expansion: {
       marginTop: spacing.sm,
       backgroundColor: theme.flowerCard,
-      borderRadius: radius.sm,
+      borderRadius: radius.md,
       paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
+      paddingVertical: spacing.xs,
     },
     allocLine: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
       gap: spacing.sm,
-      paddingVertical: spacing.xs,
+      paddingVertical: spacing.sm,
     },
     allocName: {
       flex: 1,
       fontFamily: typography.body,
-      fontSize: fontSize.caption,
+      fontSize: fontSize.body,
       fontWeight: '600',
-      color: theme.textPrimary,
+      color: theme.primary,
     },
-    allocMeta: { fontFamily: typography.body, fontSize: fontSize.caption, color: theme.textSecondary },
-    stats: {
-      fontFamily: typography.body,
-      fontSize: fontSize.caption,
-      color: theme.textSecondary,
-      marginTop: 2,
-    },
-    barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
-    available: { fontFamily: typography.body, fontSize: fontSize.caption, color: theme.textPrimary, minWidth: 92 },
-    track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: theme.progressTrack, overflow: 'hidden' },
-    fill: { height: '100%', borderRadius: 4, backgroundColor: theme.primary },
-    fillWarn: { backgroundColor: theme.warning },
-    price: {
-      fontFamily: typography.body,
-      fontSize: fontSize.caption,
-      color: theme.textSecondary,
-      marginTop: spacing.sm,
-    },
-    warnBadge: {
-      fontFamily: typography.body,
-      fontSize: fontSize.caption,
-      color: theme.warning,
-      fontWeight: '700',
-      marginTop: spacing.xs,
-    },
+    allocMeta: { fontFamily: typography.body, fontSize: fontSize.caption + 1, color: theme.textSecondary },
   });
 }

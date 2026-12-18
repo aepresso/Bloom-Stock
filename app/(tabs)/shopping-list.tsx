@@ -10,11 +10,12 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useGroupedList } from '@/components/GroupedList';
 import { ShoppingListRow } from '@/components/ShoppingListRow';
 import { flowerName } from '@/data/flowers';
 import { deriveShoppingList } from '@/lib/allocation';
 import { useStore } from '@/lib/store';
-import { fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
+import { fontSize, numeric, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
 
 /** Days from today (local midnight) to an ISO due date; NaN-safe. */
@@ -30,6 +31,7 @@ function daysUntil(iso: string): number {
 export default function ShoppingListScreen() {
   const theme = useTheme();
   const styles = createStyles(theme);
+  const grouped = useGroupedList();
   const insets = useSafeAreaInsets();
   const { orders, inventory, hydrated } = useStore();
 
@@ -74,7 +76,7 @@ export default function ShoppingListScreen() {
         <View style={[styles.runHeader, { paddingTop: insets.top + spacing.lg }]}>
           <Text style={styles.runTitle}>Shopping run</Text>
           <Text style={styles.runSub}>
-            {done} of {entries.length} picked up · tap as you buy
+            {done} of {entries.length} picked up. Tap a flower as you buy it.
           </Text>
           <View style={styles.runTrack}>
             <View style={[styles.runFill, { width: `${pct}%` }]} />
@@ -90,17 +92,19 @@ export default function ShoppingListScreen() {
             return (
               <Pressable style={styles.runRow} onPress={() => toggleChecked(item.flowerId)}>
                 <View style={[styles.checkCircle, isChecked && styles.checkCircleOn]}>
-                  {isChecked ? <Text style={styles.checkMark}>✓</Text> : null}
+                  {isChecked ? <View style={styles.checkDot} /> : null}
                 </View>
                 <View style={styles.runRowBody}>
                   <Text style={[styles.runRowName, isChecked && styles.runRowNameDone]}>
                     {flowerName(item.flowerId)}
                   </Text>
                   <Text style={styles.runRowMeta}>
-                    {isChecked ? `got ${item.deficit}` : `need ${item.deficit} stems`}
+                    {isChecked ? `Got ${item.deficit}` : `${item.deficit} stems`}
                   </Text>
                 </View>
-                {!isChecked ? <Text style={styles.runRowQty}>{item.deficit}</Text> : null}
+                {!isChecked ? (
+                  <Text style={[styles.runRowQty, { color: theme.danger }]}>{item.deficit}</Text>
+                ) : null}
               </Pressable>
             );
           }}
@@ -115,7 +119,7 @@ export default function ShoppingListScreen() {
             onPress={finishRun}
             disabled={checked.size === 0}
           >
-            <Text style={styles.bigBtnText}>Done — stock these in →</Text>
+            <Text style={[styles.bigBtnText, checked.size === 0 && styles.bigBtnTextDisabled]}>Stock in {checked.size} flower{checked.size === 1 ? '' : 's'}</Text>
           </Pressable>
         </View>
       </View>
@@ -125,11 +129,11 @@ export default function ShoppingListScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.lg }]}>
       <View style={styles.pad}>
-        <Text style={styles.title}>Shopping List</Text>
+        <Text style={styles.title}>Shopping list</Text>
         {entries.length > 0 ? (
           <Text style={styles.subtitle}>
-            {entries.length} flower{entries.length === 1 ? '' : 's'} · {totalDeficit} stem
-            {totalDeficit === 1 ? '' : 's'} short
+            {totalDeficit} stem{totalDeficit === 1 ? '' : 's'} short across {entries.length} flower
+            {entries.length === 1 ? '' : 's'}
           </Text>
         ) : null}
       </View>
@@ -138,6 +142,8 @@ export default function ShoppingListScreen() {
         data={entries}
         keyExtractor={(e) => e.flowerId}
         contentContainerStyle={styles.list}
+        style={styles.listView}
+        ItemSeparatorComponent={grouped.Separator}
         renderItem={({ item }) => (
           <ShoppingListRow
             flowerId={item.flowerId}
@@ -151,15 +157,19 @@ export default function ShoppingListScreen() {
             onOpenOrder={(orderId) => router.push(`/order/${orderId}`)}
           />
         )}
+        ListHeaderComponent={entries.length > 0 ? grouped.Top : null}
+        ListFooterComponent={entries.length > 0 ? grouped.Bottom : null}
         ListEmptyComponent={
-          hydrated ? <Text style={styles.empty}>Nothing needed right now</Text> : null
+          hydrated ? (
+            <Text style={styles.empty}>Every active order is covered by what you have.</Text>
+          ) : null
         }
       />
 
       {entries.length > 0 ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
           <Pressable style={styles.bigBtn} onPress={startRun}>
-            <Text style={styles.bigBtnText}>🛍 Start shopping run</Text>
+            <Text style={styles.bigBtnText}>Start shopping run</Text>
           </Pressable>
         </View>
       ) : null}
@@ -171,21 +181,27 @@ function createStyles(theme: ThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.background },
     pad: { paddingHorizontal: spacing.lg },
-    title: { fontFamily: typography.display, fontSize: fontSize.header, color: theme.textPrimary },
+    title: {
+      fontFamily: typography.display,
+      fontSize: fontSize.header,
+      fontWeight: '700',
+      letterSpacing: -0.6,
+      color: theme.textPrimary,
+    },
     subtitle: {
       fontFamily: typography.body,
-      fontSize: fontSize.caption,
+      fontSize: fontSize.body,
       color: theme.textSecondary,
       marginTop: 2,
-      marginBottom: spacing.sm,
+      marginBottom: spacing.md,
     },
-    list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, paddingTop: spacing.sm },
+    listView: { flex: 1 },
+    list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, paddingTop: spacing.xs },
     empty: {
       fontFamily: typography.body,
       fontSize: fontSize.body,
       color: theme.textSecondary,
-      marginTop: spacing.xl,
-      textAlign: 'center',
+      marginTop: spacing.lg,
     },
 
     footer: {
@@ -197,47 +213,54 @@ function createStyles(theme: ThemeTokens) {
     bigBtn: {
       flex: 1,
       backgroundColor: theme.primary,
-      borderRadius: radius.lg,
-      paddingVertical: spacing.lg,
+      borderRadius: radius.md,
+      paddingVertical: spacing.md + 2,
       alignItems: 'center',
     },
     bigBtnDisabled: { backgroundColor: theme.progressTrack },
-    bigBtnText: { color: '#fff', fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '700' },
+    bigBtnTextDisabled: { color: theme.textSecondary },
+    bigBtnText: { color: theme.surface, fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '600' },
     cancelBtn: { paddingVertical: spacing.md, paddingHorizontal: spacing.md, justifyContent: 'center' },
     cancelText: { fontFamily: typography.body, fontSize: fontSize.body, color: theme.textSecondary },
 
+    // Run mode stays on the same paper as everything else; the progress bar and the
+    // checked rows carry the state instead of a full-bleed colored header.
     runHeader: {
-      backgroundColor: theme.primary,
       paddingHorizontal: spacing.lg,
-      paddingBottom: spacing.lg,
-      borderBottomLeftRadius: radius.lg,
-      borderBottomRightRadius: radius.lg,
+      paddingBottom: spacing.md,
     },
-    runTitle: { fontFamily: typography.display, fontSize: fontSize.header, color: '#fff' },
+    runTitle: {
+      fontFamily: typography.display,
+      fontSize: fontSize.header,
+      fontWeight: '700',
+      letterSpacing: -0.6,
+      color: theme.textPrimary,
+    },
     runSub: {
       fontFamily: typography.body,
-      fontSize: fontSize.caption,
-      color: 'rgba(255,255,255,0.8)',
+      fontSize: fontSize.body,
+      color: theme.textSecondary,
       marginTop: 2,
     },
     runTrack: {
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: 'rgba(255,255,255,0.25)',
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: theme.progressTrack,
       marginTop: spacing.md,
       overflow: 'hidden',
     },
-    runFill: { height: '100%', borderRadius: 3, backgroundColor: '#fff' },
+    runFill: { height: '100%', borderRadius: 2, backgroundColor: theme.primary },
 
     runRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.md,
       backgroundColor: theme.surface,
-      borderRadius: radius.lg,
-      padding: spacing.lg,
-      marginBottom: spacing.md,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderRadius: radius.md,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
+      marginBottom: spacing.sm,
+      borderWidth: 1,
       borderColor: theme.border,
     },
     checkCircle: {
@@ -245,16 +268,16 @@ function createStyles(theme: ThemeTokens) {
       height: 26,
       borderRadius: 13,
       borderWidth: 2,
-      borderColor: theme.border,
+      borderColor: theme.textSecondary,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    checkCircleOn: { backgroundColor: theme.success, borderColor: theme.success },
-    checkMark: { color: '#fff', fontSize: 14, fontWeight: '700' },
+    checkCircleOn: { borderColor: theme.primary },
+    checkDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: theme.primary },
     runRowBody: { flex: 1, minWidth: 0 },
     runRowName: { fontFamily: typography.body, fontSize: fontSize.subtitle, fontWeight: '600', color: theme.textPrimary },
     runRowNameDone: { textDecorationLine: 'line-through', color: theme.textSecondary },
-    runRowMeta: { fontFamily: typography.body, fontSize: fontSize.caption, color: theme.textSecondary },
-    runRowQty: { fontFamily: typography.body, fontSize: fontSize.subtitle, fontWeight: '700', color: theme.accent },
+    runRowMeta: { fontFamily: typography.body, fontSize: fontSize.caption + 1, color: theme.textSecondary },
+    runRowQty: { fontFamily: typography.body, fontSize: 26, lineHeight: 28, ...numeric },
   });
 }

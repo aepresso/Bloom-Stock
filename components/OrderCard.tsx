@@ -1,6 +1,5 @@
-// Order summary card (SPEC §5.2). Shows customer · due date · delivery · payment and
-// a fulfillment progress bar; at 100% it highlights green with a "Fully Supplied"
-// badge (a derived UI state only — Order.status stays 'active'). Optional swipe
+// Order summary card (SPEC §5.2). Shows customer, due date, delivery, payment and
+// a fulfillment progress bar; at 100% the status reads "Ready" in the primary color (a derived UI state only — Order.status stays 'active'). Optional swipe
 // actions: left → Mark Delivered (US5/T044), right → Cancel Order (US1/T022). The
 // `muted` variant is the Archive palette (SPEC §5.6).
 
@@ -9,14 +8,14 @@ import { Swipeable } from 'react-native-gesture-handler';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fulfillmentRatio } from '@/lib/allocation';
-import { cardElevation, fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
+import { cardElevation, fontSize, numeric, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
 import type { Order } from '@/types';
 
 const PAYMENT_LABEL: Record<Order['paymentStatus'], string> = {
-  unpaid: 'Unpaid',
-  partial: 'Partial',
-  paid: 'Paid',
+  unpaid: 'Not paid',
+  partial: 'Deposit paid',
+  paid: 'Paid in full',
 };
 
 function formatDue(iso: string): string {
@@ -41,39 +40,29 @@ export function OrderCard({ order, onPress, onCancel, onMarkDelivered, muted }: 
   const pct = Math.round(ratio * 100);
   const fullySupplied = ratio >= 1 && order.flowers.length > 0;
 
+  const statusColor = muted ? theme.textSecondary : fullySupplied ? theme.primary : theme.warning;
+
   const card = (
-    <Pressable
-      onPress={onPress}
-      style={[
-        styles.card,
-        muted && styles.cardMuted,
-        fullySupplied && !muted && styles.cardFull,
-      ]}
-    >
-      {fullySupplied && !muted ? (
-        <Text style={styles.suppliedBadge}>🟢 FULLY SUPPLIED</Text>
-      ) : null}
-      <Text style={[styles.name, muted && styles.textMuted]}>{order.customerName}</Text>
-      <Text style={[styles.meta, muted && styles.textMuted]}>
-        Due {formatDue(order.dueDate)}
+    <Pressable onPress={onPress} style={[styles.card, muted && styles.cardMuted]}>
+      <View style={styles.headLine}>
+        <Text style={[styles.name, muted && styles.textMuted]} numberOfLines={1}>
+          {order.customerName}
+        </Text>
+        <Text style={[styles.status, { color: statusColor }]}>
+          {fullySupplied ? 'Ready' : `${pct}%`}
+        </Text>
+      </View>
+      <Text style={styles.meta}>
+        Due {formatDue(order.dueDate)}, {order.deliveryType === 'delivery' ? 'delivery' : 'pickup'}
       </Text>
-      <Text style={[styles.meta, muted && styles.textMuted]}>
-        {order.deliveryType === 'delivery' ? 'Delivery' : 'Pickup'} · 💰{' '}
+      <Text style={styles.meta}>
         {PAYMENT_LABEL[order.paymentStatus]}
-        {order.totalPrice != null ? ` · $${order.totalPrice.toFixed(2)}` : ''}
+        {order.totalPrice != null ? ` of $${order.totalPrice.toFixed(2)}` : ''}
       </Text>
 
       <View style={styles.progressTrack}>
-        <View
-          style={[
-            styles.progressFill,
-            { width: `${pct}%` },
-            fullySupplied && { backgroundColor: theme.success },
-            muted && { backgroundColor: theme.textSecondary },
-          ]}
-        />
+        <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: statusColor }]} />
       </View>
-      <Text style={[styles.pct, muted && styles.textMuted]}>{pct}%</Text>
     </Pressable>
   );
 
@@ -87,7 +76,7 @@ export function OrderCard({ order, onPress, onCancel, onMarkDelivered, muted }: 
         onMarkDelivered
           ? () => (
               <View style={[styles.action, styles.deliverAction]}>
-                <Text style={styles.actionText}>Mark{'\n'}Delivered</Text>
+                <Text style={styles.actionText}>Mark{'\n'}delivered</Text>
               </View>
             )
           : undefined
@@ -120,60 +109,55 @@ function createStyles(theme: ThemeTokens) {
     card: {
       backgroundColor: theme.surface,
       borderRadius: radius.lg,
-      padding: spacing.lg,
-      marginBottom: spacing.md,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
+      marginBottom: spacing.sm,
       ...cardElevation(theme),
     },
-    cardMuted: { backgroundColor: theme.progressTrack, borderColor: theme.border },
-    cardFull: { borderColor: theme.success, borderWidth: 1.5 },
-    suppliedBadge: {
-      fontFamily: typography.body,
-      fontSize: fontSize.caption,
-      fontWeight: '700',
-      color: theme.success,
-      marginBottom: spacing.xs,
+    cardMuted: { backgroundColor: theme.flowerCard },
+    headLine: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'baseline',
+      gap: spacing.md,
+      marginBottom: 2,
     },
     name: {
-      fontFamily: typography.display,
+      flex: 1,
+      fontFamily: typography.body,
       fontSize: fontSize.subtitle,
+      fontWeight: '600',
       color: theme.textPrimary,
-      marginBottom: 2,
     },
+    status: { fontFamily: typography.body, fontSize: fontSize.body, ...numeric },
     meta: {
       fontFamily: typography.body,
-      fontSize: fontSize.caption,
+      fontSize: fontSize.caption + 1,
       color: theme.textSecondary,
-      marginBottom: 2,
+      marginTop: 1,
     },
     textMuted: { color: theme.textSecondary },
     progressTrack: {
-      height: 8,
-      borderRadius: 4,
+      height: 4,
+      borderRadius: 2,
       backgroundColor: theme.progressTrack,
       overflow: 'hidden',
       marginTop: spacing.sm,
     },
-    progressFill: { height: '100%', borderRadius: 4, backgroundColor: theme.primary },
-    pct: {
-      fontFamily: typography.body,
-      fontSize: fontSize.caption,
-      color: theme.textSecondary,
-      marginTop: 2,
-      textAlign: 'right',
-    },
+    progressFill: { height: '100%', borderRadius: 2 },
     action: {
       justifyContent: 'center',
       alignItems: 'center',
       width: 96,
-      marginBottom: spacing.md,
+      marginBottom: spacing.sm,
       borderRadius: radius.lg,
     },
-    deliverAction: { backgroundColor: theme.success },
+    deliverAction: { backgroundColor: theme.primary },
     cancelAction: { backgroundColor: theme.danger },
     actionText: {
-      color: '#fff',
+      color: theme.surface,
       fontFamily: typography.body,
-      fontWeight: '700',
+      fontWeight: '600',
       textAlign: 'center',
     },
   });

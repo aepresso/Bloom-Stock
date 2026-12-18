@@ -25,18 +25,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, useThemeMode } from '@/lib/theme-context';
 import { spacing, typography, radius, fontSize, type ThemeMode, type ThemeTokens } from '@/lib/theme';
 
-type QuickAction = { key: string; icon: string; label: string; onPress: () => void };
+type QuickAction = { key: string; label: string; detail: string; onPress: () => void };
 
-type TabDef = { name: string; href: string; label: string; icon: string };
+type TabDef = { name: string; href: string; label: string };
 
 // Flow redesign: Home dashboard is the landing tab; the Stock tab is dissolved —
 // stocking is an *action* (FAB / Home quick actions → pushed /stock-in route) and
 // receipt history now lives under Inventory. Archive stays reachable from Orders.
 const TABS: TabDef[] = [
-  { name: 'home', href: '/home', label: 'Home', icon: '🏠' },
-  { name: 'shopping-list', href: '/shopping-list', label: 'Shopping', icon: '🛒' },
-  { name: 'orders', href: '/orders', label: 'Orders', icon: '📋' },
-  { name: 'inventory', href: '/inventory', label: 'Inventory', icon: '📦' },
+  // 003-restyle: words, not emoji. Four short labels fit the bar at 11pt and read
+  // faster than pictograms; the active tab gets a bar above its label.
+  { name: 'home', href: '/home', label: 'Today' },
+  { name: 'shopping-list', href: '/shopping-list', label: 'Shopping' },
+  { name: 'orders', href: '/orders', label: 'Orders' },
+  { name: 'inventory', href: '/inventory', label: 'Inventory' },
 ];
 
 const NEXT_MODE: Record<ThemeMode, ThemeMode> = {
@@ -44,7 +46,6 @@ const NEXT_MODE: Record<ThemeMode, ThemeMode> = {
   light: 'dark',
   dark: 'system',
 };
-const MODE_ICON: Record<ThemeMode, string> = { system: '🌓', light: '☀️', dark: '🌙' };
 const MODE_LABEL: Record<ThemeMode, string> = { system: 'Auto', light: 'Light', dark: 'Dark' };
 
 /** Compact, always-reachable Light/Dark/System cycle button (FR-005). */
@@ -56,8 +57,9 @@ function ThemeToggle({ vertical, styles }: { vertical: boolean; styles: Styles }
       style={[styles.themeToggle, vertical && styles.themeToggleVertical]}
       hitSlop={8}
     >
-      <Text style={styles.themeToggleIcon}>{MODE_ICON[preference]}</Text>
-      {vertical ? <Text style={styles.themeToggleLabel}>{MODE_LABEL[preference]}</Text> : null}
+      <Text style={styles.themeToggleLabel} numberOfLines={1}>
+        {vertical ? `Appearance: ${MODE_LABEL[preference]}` : MODE_LABEL[preference]}
+      </Text>
     </Pressable>
   );
 }
@@ -87,8 +89,8 @@ function QuickActionFab({ styles }: { styles: Styles }) {
   const actions: QuickAction[] = [
     {
       key: 'new-order',
-      icon: '📋',
-      label: 'New Order',
+      label: 'New order',
+      detail: 'Customer, date and flowers',
       onPress: () => {
         close();
         router.push('/order/new');
@@ -96,8 +98,8 @@ function QuickActionFab({ styles }: { styles: Styles }) {
     },
     {
       key: 'scan-receipt',
-      icon: '📷',
-      label: 'Scan Receipt',
+      label: 'Scan receipt',
+      detail: 'Photo of a supplier receipt',
       onPress: () => {
         close();
         router.push('/stock-in?action=scan');
@@ -116,10 +118,8 @@ function QuickActionFab({ styles }: { styles: Styles }) {
           <Animated.View style={[styles.fabSheet, { opacity, transform: [{ scale }] }]}>
             {actions.map((a) => (
               <Pressable key={a.key} style={styles.fabAction} onPress={a.onPress}>
-                <View style={styles.fabActionIconWrap}>
-                  <Text style={styles.fabActionIcon}>{a.icon}</Text>
-                </View>
                 <Text style={styles.fabActionLabel}>{a.label}</Text>
+                <Text style={styles.fabActionDetail}>{a.detail}</Text>
               </Pressable>
             ))}
           </Animated.View>
@@ -132,8 +132,8 @@ function QuickActionFab({ styles }: { styles: Styles }) {
 /** A single tab button. `isVertical` lays it out for the iPad sidebar. */
 const TabButton = forwardRef<
   View,
-  TabTriggerSlotProps & { icon: string; label: string; isVertical: boolean; styles: Styles }
->(({ icon, label, isVertical, isFocused, styles, ...props }, ref) => (
+  TabTriggerSlotProps & { label: string; isVertical: boolean; styles: Styles }
+>(({ label, isVertical, isFocused, styles, ...props }, ref) => (
   <Pressable
     ref={ref}
     {...props}
@@ -143,7 +143,7 @@ const TabButton = forwardRef<
       isFocused && styles.tabButtonFocused,
     ]}
   >
-    <Text style={styles.tabIcon}>{icon}</Text>
+    {!isVertical ? <View style={[styles.tabMarker, isFocused && styles.tabMarkerFocused]} /> : null}
     <Text
       style={[
         styles.tabLabel,
@@ -168,7 +168,7 @@ export default function TabsLayout() {
 
   const triggers = TABS.map((t) => (
     <TabTrigger key={t.name} name={t.name} href={t.href as never} asChild>
-      <TabButton icon={t.icon} label={t.label} isVertical={isWide} styles={styles} />
+      <TabButton label={t.label} isVertical={isWide} styles={styles} />
     </TabTrigger>
   ));
   // Bottom bar only: split 2-and-2 around the raised center "+" (REFERENCE/ pattern).
@@ -181,7 +181,7 @@ export default function TabsLayout() {
         // iPad: persistent left sidebar + content fills the rest.
         <>
           <TabList style={[styles.sidebar, { paddingTop: insets.top + spacing.lg }]}>
-            <Text style={styles.sidebarBrand}>BloomxStock</Text>
+            <Text style={styles.sidebarBrand}>BloomStock</Text>
             {triggers}
             <View style={styles.sidebarFooter}>
               <ThemeToggle vertical styles={styles} />
@@ -222,7 +222,6 @@ function createStyles(theme: ThemeTokens) {
       backgroundColor: theme.surface,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.border,
-      paddingTop: spacing.sm,
     },
     sidebar: {
       width: 220,
@@ -235,9 +234,11 @@ function createStyles(theme: ThemeTokens) {
     },
     sidebarBrand: {
       fontFamily: typography.display,
-      fontSize: 22,
-      color: theme.primary,
-      paddingHorizontal: spacing.sm,
+      fontSize: 20,
+      fontWeight: '700',
+      letterSpacing: -0.4,
+      color: theme.textPrimary,
+      paddingHorizontal: spacing.md,
       marginBottom: spacing.xl,
     },
     sidebarFooter: {
@@ -248,93 +249,89 @@ function createStyles(theme: ThemeTokens) {
       paddingTop: spacing.md,
     },
 
-    tabButton: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.sm },
+    tabButton: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingBottom: spacing.sm },
     tabButtonVertical: {
       flex: 0,
       flexDirection: 'row',
       justifyContent: 'flex-start',
-      gap: spacing.md,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.md,
       borderRadius: radius.md,
     },
-    tabButtonFocused: { backgroundColor: theme.flowerCard },
-    tabIcon: { fontSize: 20 },
+    tabButtonFocused: {},
+    // Bottom bar: a short bar above the active label, flush with the bar's top edge.
+    tabMarker: { width: 24, height: 3, borderRadius: 2, marginBottom: spacing.sm + 2 },
+    tabMarkerFocused: { backgroundColor: theme.primary },
     tabLabel: {
       fontFamily: typography.body,
-      fontSize: 11,
+      fontSize: 13,
+      fontWeight: '500',
       color: theme.textSecondary,
-      marginTop: 2,
     },
-    tabLabelVertical: { fontSize: 15, marginTop: 0 },
-    tabLabelFocused: { color: theme.primary, fontWeight: '600' },
+    tabLabelVertical: { fontSize: 15 },
+    tabLabelFocused: { color: theme.textPrimary, fontWeight: '700' },
 
     themeToggle: {
       flex: 1,
       alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: spacing.sm,
+      justifyContent: 'flex-start',
+      paddingTop: spacing.sm + 5,
+      paddingBottom: spacing.sm,
     },
     themeToggleVertical: {
       flex: 0,
       flexDirection: 'row',
       justifyContent: 'flex-start',
-      gap: spacing.md,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.md,
       borderRadius: radius.md,
     },
-    themeToggleIcon: { fontSize: 20 },
     themeToggleLabel: {
       fontFamily: typography.body,
-      fontSize: 15,
+      fontSize: 13,
       color: theme.textSecondary,
     },
 
     fab: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
-      marginTop: -20, // raised above the bar line, like the REFERENCE/ center tab
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      marginTop: spacing.xs,
+      marginHorizontal: spacing.xs,
       backgroundColor: theme.primary,
       alignItems: 'center',
       justifyContent: 'center',
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.2,
-      shadowRadius: 6,
-      elevation: 4,
     },
-    fabIcon: { color: '#fff', fontSize: 30, lineHeight: 32, marginTop: -2 },
+    fabIcon: { color: theme.surface, fontSize: 28, lineHeight: 30, fontWeight: '300', marginTop: -2 },
     fabBackdrop: {
       flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.4)',
+      backgroundColor: 'rgba(0,0,0,0.35)',
       justifyContent: 'flex-end',
     },
     fabSheet: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      gap: spacing.xl,
       backgroundColor: theme.surface,
       borderTopLeftRadius: radius.xl,
       borderTopRightRadius: radius.xl,
-      paddingVertical: spacing.xl,
-      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.xl * 1.5,
+      paddingHorizontal: spacing.lg,
     },
-    fabAction: { alignItems: 'center', gap: spacing.sm },
-    fabActionIconWrap: {
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      backgroundColor: theme.flowerCard,
-      alignItems: 'center',
-      justifyContent: 'center',
+    fabAction: {
+      paddingVertical: spacing.lg,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.border,
     },
-    fabActionIcon: { fontSize: 26 },
     fabActionLabel: {
       fontFamily: typography.body,
-      fontSize: fontSize.caption,
+      fontSize: fontSize.subtitle,
+      fontWeight: '600',
       color: theme.textPrimary,
+    },
+    fabActionDetail: {
+      fontFamily: typography.body,
+      fontSize: fontSize.caption + 1,
+      color: theme.textSecondary,
+      marginTop: 2,
     },
   });
 }
