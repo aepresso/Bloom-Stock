@@ -1,0 +1,8 @@
+{
+  "name": "decode-uri-component",
+  "version": "0.5.1",
+  "description": "CommonJS adapter for decode-uri-component 0.5.1",
+  "license": "MIT",
+  "private": true,
+  "main": "index.js"
+}

@@ -122,7 +122,8 @@ The app is plain and readable in light and dark, with words in place of icons.
 - Automated tests cover stock matching, archiving, price entry and search ranking.
 - The main screens were checked in a browser at iPhone size. Dark mode was checked before the last round
   of fixes and did not include the shopping run.
-- Not checked: a real iPhone. The confirmation dialogs were not clicked through in a browser.
+- Marking a short order delivered was clicked through in a browser: it asks first, then archives.
+- Not checked: a real iPhone, or the dialog for deleting an order.
 
 ## Assumptions
 
