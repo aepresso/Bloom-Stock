@@ -20,7 +20,7 @@
     "@react-native-community/datetimepicker": "9.1.0",
     "decode-uri-component": "file:vendor/decode-uri-component",
     "decode-uri-component-fixed": "npm:decode-uri-component@0.5.1",
-    "expo": "~56.0.24",
+    "expo": "~58.1.5",
     "expo-constants": "~56.0.18",
     "expo-file-system": "~56.0.8",
     "expo-font": "~56.0.7",
