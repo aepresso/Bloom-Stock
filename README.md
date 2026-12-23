@@ -51,6 +51,8 @@ Features start as written specs, using Spec Kit:
 - [Project principles](.specify/memory/constitution.md)
 - [App overview](specs/001-app-overview/SPEC.md)
 - [UI redesign](specs/002-ui-redesign/spec.md)
+- [Flow redesign](specs/003-flow-redesign/spec.md)
+- [Receipt photos without AI](specs/005-remove-ai-receipts/spec.md)
 - [Target architecture](docs/architecture.md) and [data model](docs/data-model.md), with diagrams
 - [CI/CD](docs/ci.md): lint, types and tests, plus secret, code and dependency scanning
 

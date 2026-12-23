@@ -4,7 +4,7 @@
 **Created**: 2026-09-03
 **Status**: Draft
 **Design**: [design/wide-redesign-mockup.html](./design/wide-redesign-mockup.html) · [wide-redesign-mockup.png](./design/wide-redesign-mockup.png)
-**Companion**: [design/redesign-mockup.html](./design/redesign-mockup.html) — the iPhone flow redesign this extends
+**Companion**: [design/redesign-mockup.html](./design/redesign-mockup.html) — the iPhone flow redesign this extends, recorded in [spec.md](./spec.md)
 
 > **Amended 2026-09-03** by [004-receipt-archive](../004-receipt-archive/spec.md): receipts no longer write inventory,
 > so the sidebar's primary action is **Log Purchase**, not Scan Receipt. The mockup still shows the old label.
