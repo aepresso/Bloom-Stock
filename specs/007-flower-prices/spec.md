@@ -114,10 +114,12 @@ She sees what she paid last time while typing the new price.
 ## Related files
 
 - Code this will change: [stock in](../../app/stock-in.tsx),
-  [flower picker](../../components/FlowerPickerGrid.tsx), [price](../../lib/price.ts)
-- Code that already stores or shows prices: [store](../../lib/store.tsx),
-  [types](../../types/index.ts), [inventory row](../../components/InventoryRow.tsx),
-  [inventory](<../../app/(tabs)/inventory.tsx>)
+  [flower picker](../../components/FlowerPickerGrid.tsx), [form fields](../../components/forms.tsx),
+  [price](../../lib/price.ts), [receipts](../../lib/receipts.ts), [store](../../lib/store.tsx),
+  [inventory row](../../components/InventoryRow.tsx), [inventory](<../../app/(tabs)/inventory.tsx>)
+- Types, already in place: [types](../../types/index.ts)
+- Plan: [plan](plan.md), [research](research.md), [data model](data-model.md),
+  [quickstart](quickstart.md)
 - Related docs: [receipt photos without AI](../005-remove-ai-receipts/spec.md),
   [backlog](../../docs/backlog.md), [data model](../../docs/data-model.md),
   [constitution](../../.specify/memory/constitution.md)
