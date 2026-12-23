@@ -2,7 +2,7 @@
 
 **Feature Branch**: `007-flower-prices`
 **Created**: 2026-12-23
-**Status**: Draft
+**Status**: Implemented, not yet tried on a real iPhone
 **Input**: "When stocking in, the florist can add an optional price for each flower she bought, per stem or per bunch, and correct it before saving. The price shows on the saved receipt and becomes that flower's last price. A price never changes stock. No AI."
 
 ## User Scenarios & Testing *(mandatory)*
@@ -94,6 +94,13 @@ She sees what she paid last time while typing the new price.
 - **SC-702**: Stocking in without prices takes no more taps than it does today.
 - **SC-703**: Every price entered appears unchanged on the saved receipt.
 - **SC-704**: Stock after saving is the same with and without prices.
+
+### What has been checked
+
+- Automated tests cover reading prices, building receipt lines and updating a flower's last price.
+- Every browser row in the [quickstart](quickstart.md) passed at iPhone and iPad size.
+  Dark mode was checked on the stocking screen.
+- Not checked: a real iPhone, including its keyboard, and the time to add a price (SC-701).
 
 ## Assumptions
 

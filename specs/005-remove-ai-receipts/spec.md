@@ -108,8 +108,8 @@ If the phone has no room left, she is told, so she doesn't assume the receipt is
 
 ## Out of scope
 
-- Entering prices. The AI review screen was the only place to do that, so new receipts have no prices
-  until hand-entered prices are built. See the [backlog](../../docs/backlog.md).
+- Entering prices. The AI review screen was the only place to do that. Prices came back, typed by hand,
+  in [007](../007-flower-prices/spec.md).
 - Making the shopping checklist add stock directly.
 
 ## Related files

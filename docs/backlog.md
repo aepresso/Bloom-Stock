@@ -3,23 +3,10 @@
 Changes we want but haven't started. When an item is picked up, link its spec or PR here. Remove
 it once it ships.
 
-## Record flower prices by hand
-
-Added 2026-12-23. Not started. Written up in its [spec](../specs/007-flower-prices/spec.md).
-
-Removing the AI receipt reader also removed the only place to enter what flowers cost. Add an
-optional price for each flower in [stock in](../app/stock-in.tsx), with a stem or bunch choice.
-
-Done when:
-
-- A price can be added, left empty, or corrected before saving.
-- The price shows on the saved receipt and as the flower's last price in
-  [inventory](<../app/(tabs)/inventory.tsx>). The [store](../lib/store.tsx) already accepts both
-  values.
-
 ## Suggest prices from the receipt photo with AI
 
-Added 2026-12-23. Not started. Written up in its [spec](../specs/008-price-suggestions/spec.md). Needs the backend and the hand-entered prices above.
+Added 2026-12-23. Not started. Written up in its [spec](../specs/008-price-suggestions/spec.md). Needs the
+backend. It fills in the price fields from [flower prices by hand](../specs/007-flower-prices/spec.md).
 
 AI reads the prices from a receipt photo and fills in the price fields. The florist checks them
 against the photo and saves.
@@ -65,6 +52,8 @@ Done when:
 - The interaction follows a pattern from the references, and the choice is written down.
 - It respects the device's Reduce Motion setting.
 - It has been tried on a real iPhone.
+- [Stock in](../app/stock-in.tsx) can still show its price fields in an open card and the price on a
+  closed one.
 
 The picker is shared, so a change affects [new order](../app/order/new.tsx),
 [order detail](../app/order/[id].tsx) and [stock in](../app/stock-in.tsx). The current

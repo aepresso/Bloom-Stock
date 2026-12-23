@@ -188,6 +188,13 @@ classDiagram
 | Flower | exists | Static catalog, not persisted | [data/flowers.ts](../data/flowers.ts) |
 | InventoryAdjustment | exists | Unchanged | [types/index.ts](../types/index.ts) |
 
+How a price moves from a receipt to a flower (rules in [receipts.ts](../lib/receipts.ts), decided in the
+[flower prices spec](../specs/007-flower-prices/spec.md)):
+
+- `quantity` is always stems, even when `price` is per bunch. A price never changes stock.
+- `lastPrice`, `lastPriceUnit` and `lastReceiptDate` change together, and only when a price was entered.
+- Prices are never converted between stems and bunches.
+
 `DraftOrder` stays a device-only autosave and is not synced, so it is left out of the diagram.
 
 ## Salesforce mapping (optional integration)

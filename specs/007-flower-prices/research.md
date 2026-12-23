@@ -22,6 +22,22 @@ Decisions for the [plan](plan.md), based on reading the current code. The requir
 - **Alternatives considered**: Price options built into the picker, which mixes costs into order
   screens. A copy of the picker, which would have to be redesigned twice.
 
+## Keeping the price field in view
+
+- **Decision**: Opening a card scrolls the list just enough to show all of it. This only happens where
+  the extra slot is used, so order screens behave as before.
+- **Rationale**: Found in the first screenshots. Opening a flower near the bottom left the price field
+  below the visible area, with nothing to hint that it was there.
+- **Alternatives considered**: Leaving it to her to scroll, which makes the field easy to miss.
+
+## Stems or bunches
+
+- **Decision**: The screen says that flowers are counted in stems.
+- **Rationale**: With "Bunch" chosen for the price, a quantity of 2 could be read as two bunches, and
+  stock would go up by only two stems.
+- **Alternatives considered**: Counting in bunches, which needs the number of stems per bunch and is out
+  of scope.
+
 ## Seeing prices before saving
 
 - **Decision**: A closed card shows its price, such as "$5.99 per bunch", or "Check price" if it isn't
