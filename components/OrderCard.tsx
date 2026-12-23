@@ -57,7 +57,7 @@ export function OrderCard({ order, onPress, onCancel, onMarkDelivered, muted }: 
       </Text>
       <Text style={styles.meta}>
         {PAYMENT_LABEL[order.paymentStatus]}
-        {order.totalPrice != null ? ` of $${order.totalPrice.toFixed(2)}` : ''}
+        {order.totalPrice != null ? `, $${order.totalPrice.toFixed(2)} total` : ''}
       </Text>
 
       <View style={styles.progressTrack}>
