@@ -48,9 +48,13 @@ sets them. Remove each one when Expo catches up.
 | `plist` | Fixed version. Only used when generating native iOS files |
 | `decode-uri-component` | Fixed version, loaded through a [small adapter](../vendor/decode-uri-component/index.js) because Expo Router expects its older format |
 
-[Dependabot](../.github/dependabot.yml) opens weekly grouped update PRs. Expo, React and React
-Native only get patch updates; upgrade those with `npx expo install --fix` as part of an SDK
-upgrade.
+[Dependabot](../.github/dependabot.yml) opens weekly grouped update PRs for packages that Expo doesn't
+manage. It skips Expo, React, React Native, Jest, TypeScript and the other packages whose versions Expo
+sets. Update those together with `npx expo install --fix`, and compare first with
+`npx expo install --check`. ESLint stays on version 9 until Expo's lint setup supports 10. The skip
+rules only cover routine updates. Dependabot's separate security updates are turned off in the repository
+settings, so [Trivy](../.github/workflows/trivy.yml) is what reports vulnerable packages, on every PR and
+once a week.
 
 ## Workflow rules
 
