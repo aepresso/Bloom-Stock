@@ -33,4 +33,4 @@
 
 - The "Related files" section names code files on purpose. The project's
   [documentation rule](../../../CLAUDE.md) requires those links.
-- Before planning, ask the florist whether her receipts are itemized. See "Out of scope" in the spec.
+- Itemized receipts are an assumption. Check it against a real receipt when one is available.

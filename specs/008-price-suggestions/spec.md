@@ -9,7 +9,8 @@
 
 This feature only makes sense if both checks pass:
 
-1. The florist gets itemized receipts. If they show only a total, there are no flower prices to read.
+1. The florist gets itemized receipts. This is expected, but confirm it on the trial receipts. If they
+   show only a total, there are no flower prices to read.
 2. A trial on 10 to 20 real receipts gets at least 90% of the prices right. If it doesn't, typing
    prices is quicker and this feature is dropped.
 

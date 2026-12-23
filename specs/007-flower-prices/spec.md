@@ -97,6 +97,8 @@ She sees what she paid last time while typing the new price.
 
 ## Assumptions
 
+- Her receipts list a price per flower or per bunch. This is the project owner's understanding on
+  2026-12-23, not yet checked against a real receipt.
 - Quantities stay in stems, even when the price is per bunch.
 - Saved receipts stay read-only, so a wrong price can't be fixed after saving.
 - Prices are in US dollars.
@@ -104,8 +106,7 @@ She sees what she paid last time while typing the new price.
 
 ## Out of scope
 
-- A total for the whole receipt. If her receipts turn out not to be itemized, a total may be more
-  useful than a price per flower. Ask her before planning this feature.
+- A total for the whole receipt.
 - Price history, stems per bunch and cost per stem, which belong to the
   [receipt archive draft](../004-receipt-archive/spec.md).
 - AI suggestions, which are in [008](../008-price-suggestions/spec.md).
