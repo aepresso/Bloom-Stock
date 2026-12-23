@@ -102,7 +102,8 @@ The app is plain and readable in light and dark, with words in place of icons.
 - **FR-307**: Archived orders MUST be read-only.
 - **FR-308**: Deleting an order, or delivering one that is short, MUST ask for confirmation.
 - **FR-309**: An order MUST be able to hold a total price, and an invalid price MUST NOT be saved.
-- **FR-310**: Light, dark and automatic appearance MUST be available, and the choice remembered.
+- **FR-310**: Light, dark and automatic appearance MUST be available, and the choice remembered. The
+  choice moved from the tab bar to [Settings](../../app/settings.tsx) on 2026-12-23.
 
 ### Key Entities
 
@@ -142,7 +143,8 @@ The app is plain and readable in light and dark, with words in place of icons.
 - Screens: [today](<../../app/(tabs)/home.tsx>), [shopping list](<../../app/(tabs)/shopping-list.tsx>),
   [orders](<../../app/(tabs)/orders.tsx>), [inventory](<../../app/(tabs)/inventory.tsx>),
   [navigation](<../../app/(tabs)/_layout.tsx>), [order detail](<../../app/order/[id].tsx>),
-  [new order](../../app/order/new.tsx), [stock in](../../app/stock-in.tsx)
+  [new order](../../app/order/new.tsx), [stock in](../../app/stock-in.tsx),
+  [settings](../../app/settings.tsx)
 - Logic: [allocation](../../lib/allocation.ts), [search](../../lib/search.ts),
   [price](../../lib/price.ts), [confirm dialogs](../../lib/confirm.ts), [theme](../../lib/theme.ts)
 - Tests: [archiving](../../__tests__/archive-consumption.test.ts),

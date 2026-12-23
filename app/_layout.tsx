@@ -71,6 +71,18 @@ function ThemedApp({ migrated }: { migrated: boolean }) {
             headerShadowVisible: false,
           }}
         />
+        <Stack.Screen
+          name="settings"
+          options={{
+            presentation: 'modal',
+            headerShown: true,
+            title: 'Settings',
+            headerStyle: { backgroundColor: theme.background },
+            headerTintColor: theme.primary,
+            headerTitleStyle: { fontFamily: typography.display, fontWeight: '600', color: theme.textPrimary },
+            headerShadowVisible: false,
+          }}
+        />
       </Stack>
     </StoreProvider>
   );

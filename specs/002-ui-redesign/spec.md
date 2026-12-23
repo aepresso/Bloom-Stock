@@ -68,7 +68,7 @@ As the shop owner, once I've set my preferred appearance, I don't want to have t
 - **FR-002**: The refreshed visual style MUST preserve the existing botanical/green brand identity rather than replacing it with an unrelated aesthetic.
 - **FR-003**: System MUST support two color themes — Light and Dark — both styled to the same modernized design language.
 - **FR-004**: System MUST default a first-time user to whichever of Light/Dark matches the device's current OS-level appearance setting.
-- **FR-005**: System MUST provide a manual theme control, reachable from anywhere in the app without navigating to a dedicated settings screen, offering at least Light, Dark, and System (follow device) options.
+- **FR-005**: System MUST provide a manual theme control on a [Settings screen](../../app/settings.tsx), opened from the gear on Today, offering at least Light, Dark, and System (follow device) options. *Changed 2026-12-23*: it used to sit in the tab bar and sidebar, where it took the space of a main option but was rarely used.
 - **FR-006**: System MUST persist the owner's manual theme choice so it survives app restarts and device reboots.
 - **FR-007**: When set to "System," the app's appearance MUST update automatically and immediately if the device's OS-level appearance setting changes while the app is open or resumed.
 - **FR-008**: When the owner has manually selected Light or Dark (not System), the app MUST NOT automatically change appearance due to OS-level changes until the owner changes the setting themselves.
@@ -85,7 +85,7 @@ As the shop owner, once I've set my preferred appearance, I don't want to have t
 ### Measurable Outcomes
 
 - **SC-001**: Every existing screen and modal in the app visually reflects the modernized style with no plain/unstyled remnants of the old look.
-- **SC-002**: The owner can change between Light, Dark, and System modes in two taps or fewer from any screen.
+- **SC-002**: The owner can change between Light, Dark, and System modes in two taps from Today. *Changed 2026-12-23* from "any screen", with FR-005.
 - **SC-003**: 100% of text, icons, and status indicators remain clearly readable (sufficient contrast against their background) in both Light and Dark mode.
 - **SC-004**: A manually chosen theme is still active in 100% of cases after fully closing and reopening the app.
 - **SC-005**: When in System mode, the app's displayed theme matches the device's OS appearance setting within 1 second of it changing.
@@ -93,7 +93,7 @@ As the shop owner, once I've set my preferred appearance, I don't want to have t
 
 ## Assumptions
 
-- The manual theme control will live as an inline, always-reachable control within the app's persistent navigation chrome (e.g. the iPad sidebar and the iPhone tab area) rather than on a new dedicated Settings screen, per product decision.
+- The manual theme control lives on a Settings screen, not in the tab bar or sidebar. *Changed 2026-12-23*: this reverses the original product decision.
 - "Modern, refined botanical" means evolving the current deep-green/cream palette with improved spacing, softer elevation, and clearer type hierarchy — not discarding the existing brand colors.
 - Only Light and Dark are required; no additional custom/branded theme variants are in scope for this feature.
 - This feature is visual/presentation-layer only — no changes to data models, business logic, or the allocation/receipt-parsing behavior are in scope.
