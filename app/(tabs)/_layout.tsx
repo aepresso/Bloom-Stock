@@ -1,11 +1,10 @@
-// Adaptive 5-tab navigator (SPEC.md §3). iPhone gets a bottom tab bar; iPad gets a
+// Adaptive 4-tab navigator (SPEC.md §3). iPhone gets a bottom tab bar; iPad gets a
 // left sidebar — one layout, switched on width (a tablet-width window), using the
 // headless `expo-router/ui` Tabs so we control the bar's position/orientation
 // directly instead of maintaining two navigators.
 //
-// 002-ui-redesign: also hosts the always-reachable theme control (FR-005) — a
-// compact cycle button placed in this persistent chrome rather than a dedicated
-// settings screen, per product decision (spec.md Assumptions).
+// Only destinations belong here. Preferences such as light and dark live on the
+// Settings screen, opened from the gear on Today.
 
 import { router } from 'expo-router';
 import { Tabs, TabList, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
@@ -22,8 +21,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme, useThemeMode } from '@/lib/theme-context';
-import { spacing, typography, radius, fontSize, type ThemeMode, type ThemeTokens } from '@/lib/theme';
+import { useTheme } from '@/lib/theme-context';
+import { spacing, typography, radius, fontSize, type ThemeTokens } from '@/lib/theme';
 
 type QuickAction = { key: string; label: string; detail: string; onPress: () => void };
 
@@ -40,29 +39,6 @@ const TABS: TabDef[] = [
   { name: 'orders', href: '/orders', label: 'Orders' },
   { name: 'inventory', href: '/inventory', label: 'Inventory' },
 ];
-
-const NEXT_MODE: Record<ThemeMode, ThemeMode> = {
-  system: 'light',
-  light: 'dark',
-  dark: 'system',
-};
-const MODE_LABEL: Record<ThemeMode, string> = { system: 'Auto', light: 'Light', dark: 'Dark' };
-
-/** Compact, always-reachable Light/Dark/System cycle button (FR-005). */
-function ThemeToggle({ vertical, styles }: { vertical: boolean; styles: Styles }) {
-  const { preference, setPreference } = useThemeMode();
-  return (
-    <Pressable
-      onPress={() => setPreference(NEXT_MODE[preference])}
-      style={[styles.themeToggle, vertical && styles.themeToggleVertical]}
-      hitSlop={8}
-    >
-      <Text style={styles.themeToggleLabel} numberOfLines={1}>
-        {vertical ? `Appearance: ${MODE_LABEL[preference]}` : MODE_LABEL[preference]}
-      </Text>
-    </Pressable>
-  );
-}
 
 /**
  * Raised center "+" on the iPhone bottom bar (inspired by REFERENCE/ — Cronometer's
@@ -183,9 +159,6 @@ export default function TabsLayout() {
           <TabList style={[styles.sidebar, { paddingTop: insets.top + spacing.lg }]}>
             <Text style={styles.sidebarBrand}>BloomStock</Text>
             {triggers}
-            <View style={styles.sidebarFooter}>
-              <ThemeToggle vertical styles={styles} />
-            </View>
           </TabList>
           <View style={styles.content}>
             <TabSlot />
@@ -201,7 +174,6 @@ export default function TabsLayout() {
             {leftTriggers}
             <QuickActionFab styles={styles} />
             {rightTriggers}
-            <ThemeToggle vertical={false} styles={styles} />
           </TabList>
         </>
       )}
@@ -226,6 +198,7 @@ function createStyles(theme: ThemeTokens) {
     sidebar: {
       width: 220,
       flexDirection: 'column',
+      justifyContent: 'flex-start', // TabList spreads its children out by default
       backgroundColor: theme.surface,
       borderRightWidth: StyleSheet.hairlineWidth,
       borderRightColor: theme.border,
@@ -241,17 +214,12 @@ function createStyles(theme: ThemeTokens) {
       paddingHorizontal: spacing.md,
       marginBottom: spacing.xl,
     },
-    sidebarFooter: {
-      marginTop: 'auto',
-      paddingBottom: spacing.lg,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.border,
-      paddingTop: spacing.md,
-    },
-
     tabButton: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingBottom: spacing.sm },
     tabButtonVertical: {
-      flex: 0,
+      // Not `flex: 0`: on web that sets a zero basis, which squashes the row and its tap area.
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: 'auto',
       flexDirection: 'row',
       justifyContent: 'flex-start',
       paddingVertical: spacing.md,
@@ -270,27 +238,6 @@ function createStyles(theme: ThemeTokens) {
     },
     tabLabelVertical: { fontSize: 15 },
     tabLabelFocused: { color: theme.textPrimary, fontWeight: '700' },
-
-    themeToggle: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      paddingTop: spacing.sm + 5,
-      paddingBottom: spacing.sm,
-    },
-    themeToggleVertical: {
-      flex: 0,
-      flexDirection: 'row',
-      justifyContent: 'flex-start',
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.md,
-      borderRadius: radius.md,
-    },
-    themeToggleLabel: {
-      fontFamily: typography.body,
-      fontSize: 13,
-      color: theme.textSecondary,
-    },
 
     fab: {
       width: 48,
