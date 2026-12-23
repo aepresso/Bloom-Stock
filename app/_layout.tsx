@@ -52,10 +52,10 @@ function ThemedApp({ migrated }: { migrated: boolean }) {
           options={{
             presentation: 'modal',
             headerShown: true,
-            title: 'Stock In',
+            title: 'Stock in',
             headerStyle: { backgroundColor: theme.background },
             headerTintColor: theme.primary,
-            headerTitleStyle: { fontFamily: typography.display, color: theme.textPrimary },
+            headerTitleStyle: { fontFamily: typography.display, fontWeight: '600', color: theme.textPrimary },
             headerShadowVisible: false,
           }}
         />
@@ -64,10 +64,10 @@ function ThemedApp({ migrated }: { migrated: boolean }) {
           options={{
             presentation: 'modal',
             headerShown: true,
-            title: 'Archive',
+            title: 'Past orders',
             headerStyle: { backgroundColor: theme.background },
             headerTintColor: theme.primary,
-            headerTitleStyle: { fontFamily: typography.display, color: theme.textPrimary },
+            headerTitleStyle: { fontFamily: typography.display, fontWeight: '600', color: theme.textPrimary },
             headerShadowVisible: false,
           }}
         />

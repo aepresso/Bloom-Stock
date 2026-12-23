@@ -26,7 +26,7 @@ export default function ArchiveScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: spacing.lg }]}>
-      <Text style={styles.title}>Archive</Text>
+      <Text style={styles.title}>Past orders</Text>
       <SearchBar value={query} onChangeText={setQuery} />
       <FlatList
         data={visibleOrders}
@@ -56,6 +56,8 @@ function createStyles(theme: ThemeTokens) {
     container: { flex: 1, backgroundColor: theme.background, paddingHorizontal: spacing.lg },
     title: {
       fontFamily: typography.display,
+      fontWeight: '700',
+      letterSpacing: -0.6,
       fontSize: fontSize.header,
       color: theme.textPrimary,
       marginBottom: spacing.lg,

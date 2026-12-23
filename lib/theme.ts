@@ -24,46 +24,66 @@ export type ThemeTokens = {
   flowerCard: string;
 };
 
+// 003-restyle: "bucket tags" direction. The app should read like the paper tags on
+// flower buckets in a cooler: plain paper, dark ink, and color only where it carries
+// status. Three status colors replace the old green/yellow/red traffic lights:
+//   primary (florist-tape olive) = ready / the action to take
+//   warning (kraft)               = partly covered
+//   danger  (peony)               = short, overdue
+// `accent` and `success` stay in the token set for existing call sites but now alias
+// the status colors instead of adding decorative ones.
 export const lightPalette: ThemeTokens = {
-  background: '#FAFAF8', // warm off-white
-  surface: '#FFFFFF',
-  primary: '#2D6A4F', // deep botanical green
-  accent: '#B5451B', // dried rose / terracotta — used sparingly
-  success: '#52B788', // fulfilled / fully supplied
-  warning: '#E9C46A', // partial stock
-  danger: '#E63946', // overdue, missing stock
-  textPrimary: '#1A1A1A',
-  textSecondary: '#6B7280',
-  // Derived neutrals used for borders/tracks (not in the spec list, kept consistent here).
-  border: '#E7E5E0',
-  progressTrack: '#ECEAE4',
-  // Signature flower-card surface (SPEC §8). A faint warm botanical tint standing in
-  // for the pressed-botanical texture until the texture asset lands in assets/flowers/.
-  flowerCard: '#FBFAF6',
+  background: '#F1F3F1', // cooler: a faint cool grey-green, deliberately not cream
+  surface: '#FFFFFF', // tag paper
+  primary: '#55692A', // florist-tape olive; 5.7:1 on white
+  accent: '#55692A',
+  success: '#55692A',
+  warning: '#8A6526', // kraft; 5.1:1 on white
+  danger: '#AE2F67', // peony; 6.0:1 on white
+  textPrimary: '#1C1D1B',
+  textSecondary: '#63665F',
+  border: '#DCE0DA',
+  progressTrack: '#E6E9E4',
+  flowerCard: '#F6F7F5', // quiet selected/raised fill, not a tint
 };
 
 export const darkPalette: ThemeTokens = {
-  background: '#11150F', // deep botanical near-black, warm green undertone
-  surface: '#1A2017',
-  primary: '#6FCF97', // brightened so it still reads as the brand green on dark
-  accent: '#E0875A',
-  success: '#52B788',
-  warning: '#E9C46A',
-  danger: '#F2667A',
-  textPrimary: '#F2F0EC',
-  textSecondary: '#A6A89E',
-  border: '#2E362A',
-  progressTrack: '#232B1F',
-  flowerCard: '#1E2419',
+  background: '#121412',
+  surface: '#1B1E1B',
+  primary: '#A9C26B',
+  accent: '#A9C26B',
+  success: '#A9C26B',
+  warning: '#D8B06A',
+  danger: '#F27FB0',
+  textPrimary: '#ECEDEA',
+  textSecondary: '#A3A79F',
+  border: '#2E322D',
+  progressTrack: '#272B26',
+  flowerCard: '#232722',
 };
 
+// One family: the device's own UI face (SF Pro on iPhone and iPad). It needs no font
+// download, works offline, and makes the Home Screen app feel native. Personality
+// comes from how numbers are set (see `numeric`), not from a display face.
+// On native, `undefined` means the platform default; on web a CSS stack is needed.
+const SYSTEM_STACK =
+  "-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif";
+const isWeb = typeof document !== 'undefined';
+
 export const typography = {
-  // Display: Playfair Display (order names, page headers).
-  // Body: Inter (all UI text). Custom font loading is a polish task; until the
-  // fonts are bundled these family names fall back to the system font gracefully.
-  display: 'Playfair Display',
-  body: 'Inter',
+  display: isWeb ? SYSTEM_STACK : undefined,
+  body: isWeb ? SYSTEM_STACK : undefined,
 } as const;
+
+/**
+ * Stem counts are the loudest thing on every screen: heavy, tabular figures, like
+ * the number on a bucket tag. Spread into a Text style.
+ */
+export const numeric = {
+  fontVariant: ['tabular-nums'] as ['tabular-nums'],
+  fontWeight: '700' as const,
+  letterSpacing: -0.5,
+};
 
 export const spacing = {
   xs: 4,
@@ -73,11 +93,14 @@ export const spacing = {
   xl: 24,
 } as const;
 
+// Fewer, smaller radii: grouped lists and inputs share `md`; `pill` is for status
+// tags only, so shape also says "this is a status".
 export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 22,
+  sm: 6,
+  md: 10,
+  lg: 12,
+  xl: 16,
+  pill: 999,
 } as const;
 
 export const fontSize = {
@@ -85,31 +108,16 @@ export const fontSize = {
   body: 15,
   subtitle: 17,
   title: 22,
-  header: 28,
+  header: 30,
 } as const;
 
 /**
- * Shared "refined botanical" card elevation (002-ui-redesign): a soft shadow on
- * light backgrounds, and a subtle 1px border instead on dark backgrounds — RN
- * shadows read as a muddy halo on dark surfaces, so dark mode leans on contrast
- * with `theme.border` rather than a shadow.
+ * Grouped-list container: a hairline border in both modes, no drop shadow. Kept as a
+ * function so existing call sites keep working.
  */
 export function cardElevation(theme: ThemeTokens) {
-  return theme === lightPalette
-    ? {
-        shadowColor: '#1A1A1A',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.06,
-        shadowRadius: 8,
-        elevation: 2,
-      }
-    : {
-        borderWidth: StyleSheetHairline,
-        borderColor: theme.border,
-      };
+  return {
+    borderWidth: 1,
+    borderColor: theme.border,
+  };
 }
-
-// RN's StyleSheet.hairlineWidth isn't importable here without pulling in
-// react-native (theme.ts stays RN-free for easy testing); 1 is an acceptable
-// approximation for this border-only dark-mode fallback.
-const StyleSheetHairline = 1;

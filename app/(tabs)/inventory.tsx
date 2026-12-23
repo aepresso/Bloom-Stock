@@ -1,7 +1,7 @@
 // Inventory screen (SPEC §5.5 + flow redesign). Two segments: Stock (inventory rows,
 // sorted fully-allocated-first, expandable to show which orders each flower's stems
 // are committed to) and Receipts (stocking history, moved here when the Stock tab was
-// dissolved). The pencil opens the manual-adjust sheet: a signed stem delta plus a
+// dissolved). Each row's Adjust link opens the manual-adjust sheet: a signed stem delta plus a
 // required reason appended to the InventoryAdjustment audit log.
 
 import { router, useLocalSearchParams } from 'expo-router';
@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useGroupedList } from '@/components/GroupedList';
 import { InventoryRow } from '@/components/InventoryRow';
 import { flowerName } from '@/data/flowers';
 import { useInventory } from '@/hooks/useInventory';
@@ -33,6 +34,7 @@ type Segment = 'stock' | 'receipts';
 export default function InventoryScreen() {
   const theme = useTheme();
   const styles = createStyles(theme);
+  const grouped = useGroupedList();
   const insets = useSafeAreaInsets();
   const { rows, hydrated, adjustInventory } = useInventory();
   const { recentReceipts } = useReceipts();
@@ -95,6 +97,9 @@ export default function InventoryScreen() {
           data={rows}
           keyExtractor={(r) => r.flowerId}
           contentContainerStyle={styles.list}
+          ListHeaderComponent={rows.length > 0 ? grouped.Top : null}
+          ListFooterComponent={rows.length > 0 ? grouped.Bottom : null}
+          ItemSeparatorComponent={grouped.Separator}
           renderItem={({ item }) => (
             <InventoryRow
               item={item}
@@ -108,7 +113,9 @@ export default function InventoryScreen() {
             />
           )}
           ListEmptyComponent={
-            hydrated ? <Text style={styles.empty}>No stock recorded yet.</Text> : null
+            hydrated ? (
+              <Text style={styles.empty}>No stock yet. Finish a shopping run or add stock by hand.</Text>
+            ) : null
           }
         />
       ) : (
@@ -116,8 +123,11 @@ export default function InventoryScreen() {
           data={recentReceipts}
           keyExtractor={(r) => r.id}
           contentContainerStyle={styles.list}
+          ListHeaderComponent={recentReceipts.length > 0 ? grouped.Top : null}
+          ListFooterComponent={recentReceipts.length > 0 ? grouped.Bottom : null}
+          ItemSeparatorComponent={grouped.Separator}
           renderItem={({ item }) => (
-            <Pressable style={styles.receiptRow} onPress={() => setViewing(item)}>
+            <Pressable style={grouped.row} onPress={() => setViewing(item)}>
               <Text style={styles.receiptDate}>
                 {new Date(item.submittedAt).toLocaleDateString(undefined, {
                   weekday: 'short',
@@ -127,7 +137,7 @@ export default function InventoryScreen() {
               </Text>
               <Text style={styles.receiptMeta}>
                 {item.parsedItems.length} item{item.parsedItems.length === 1 ? '' : 's'}
-                {' · '}
+                {': '}
                 {item.parsedItems
                   .filter((it) => it.matchedFlowerId)
                   .slice(0, 3)
@@ -156,9 +166,8 @@ export default function InventoryScreen() {
           <Text style={styles.title}>Receipt</Text>
           {viewing?.parsedItems.map((it, i) => (
             <Text key={i} style={styles.viewerLine}>
-              {it.matchedFlowerId ? flowerName(it.matchedFlowerId) : it.rawText || 'Unmatched'} ×{' '}
-              {it.quantity}
-              {it.price != null ? ` · $${it.price.toFixed(2)}/${it.priceUnit ?? 'stem'}` : ''}
+              {it.matchedFlowerId ? flowerName(it.matchedFlowerId) : it.rawText || 'Unmatched'}, {it.quantity}
+              {it.price != null ? ` at $${it.price.toFixed(2)} per ${it.priceUnit ?? 'stem'}` : ''}
             </Text>
           ))}
           <Pressable style={styles.sheetCancel} onPress={() => setViewing(null)}>
@@ -179,7 +188,7 @@ export default function InventoryScreen() {
             <Text style={styles.sheetTitle}>
               Adjust {adjustFlowerId ? flowerName(adjustFlowerId) : ''}
             </Text>
-            <Text style={styles.fieldLabel}>Change (stems, + or −)</Text>
+            <Text style={styles.fieldLabel}>Stems to add or remove</Text>
             <TextInput
               style={styles.input}
               keyboardType="numbers-and-punctuation"
@@ -188,7 +197,7 @@ export default function InventoryScreen() {
               value={delta}
               onChangeText={setDelta}
             />
-            <Text style={styles.fieldLabel}>Reason (required)</Text>
+            <Text style={styles.fieldLabel}>Reason</Text>
             <TextInput
               style={styles.input}
               placeholder="e.g. damaged stems"
@@ -205,7 +214,7 @@ export default function InventoryScreen() {
                 onPress={submitAdjust}
                 disabled={!canSubmit}
               >
-                <Text style={styles.sheetSaveText}>Save Adjustment</Text>
+                <Text style={styles.sheetSaveText}>Save adjustment</Text>
               </Pressable>
             </View>
           </View>
@@ -221,6 +230,8 @@ function createStyles(theme: ThemeTokens) {
     title: {
       fontFamily: typography.display,
       fontSize: fontSize.header,
+      fontWeight: '700',
+      letterSpacing: -0.6,
       color: theme.textPrimary,
       marginBottom: spacing.md,
     },
@@ -240,16 +251,7 @@ function createStyles(theme: ThemeTokens) {
       fontFamily: typography.body,
       fontSize: fontSize.body,
       color: theme.textSecondary,
-      marginTop: spacing.xl,
-      textAlign: 'center',
-    },
-    receiptRow: {
-      backgroundColor: theme.surface,
-      borderRadius: radius.lg,
-      padding: spacing.lg,
-      marginBottom: spacing.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.border,
+      marginTop: spacing.lg,
     },
     receiptDate: { fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '600', color: theme.textPrimary },
     receiptMeta: {
@@ -275,15 +277,16 @@ function createStyles(theme: ThemeTokens) {
     sheetTitle: {
       fontFamily: typography.display,
       fontSize: fontSize.title,
+      fontWeight: '700',
       color: theme.textPrimary,
       marginBottom: spacing.md,
     },
     fieldLabel: {
       fontFamily: typography.body,
       fontSize: fontSize.caption,
+      fontWeight: '600',
       color: theme.textSecondary,
-      textTransform: 'uppercase',
-      marginBottom: spacing.xs,
+      marginBottom: spacing.xs + 2,
       marginTop: spacing.sm,
     },
     input: {
@@ -308,6 +311,6 @@ function createStyles(theme: ThemeTokens) {
       alignItems: 'center',
     },
     sheetSaveDisabled: { backgroundColor: theme.progressTrack },
-    sheetSaveText: { color: '#fff', fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '700' },
+    sheetSaveText: { color: theme.surface, fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '600' },
   });
 }

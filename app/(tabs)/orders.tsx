@@ -4,12 +4,13 @@
 
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OrderCard } from '@/components/OrderCard';
 import { SearchBar } from '@/components/SearchBar';
 import { useOrders } from '@/hooks/useOrders';
+import { confirmAction } from '@/lib/confirm';
 import { deleteImage } from '@/lib/images';
 import { filterOrders } from '@/lib/search';
 import { fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
@@ -25,17 +26,17 @@ export default function OrdersScreen() {
   const visibleOrders = useMemo(() => filterOrders(activeOrders, query), [activeOrders, query]);
 
   const confirmCancel = (order: Order) =>
-    Alert.alert('Cancel Order', `Permanently delete ${order.customerName}'s order?`, [
-      { text: 'Keep', style: 'cancel' },
-      {
-        text: 'Cancel Order',
-        style: 'destructive',
-        onPress: () => {
-          deleteOrder(order.id);
-          void deleteImage(order.referencePhotoUri);
-        },
+    confirmAction({
+      title: 'Cancel order',
+      message: `Permanently delete ${order.customerName}'s order?`,
+      cancelLabel: 'Keep',
+      confirmLabel: 'Cancel order',
+      destructive: true,
+      onConfirm: () => {
+        deleteOrder(order.id);
+        void deleteImage(order.referencePhotoUri);
       },
-    ]);
+    });
 
   const confirmDeliver = (order: Order) => {
     const pct = Math.round(
@@ -44,14 +45,13 @@ export default function OrdersScreen() {
         100
     );
     if (pct < 100) {
-      Alert.alert(
-        'Mark Delivered',
-        `This order is only ${pct}% supplied — mark delivered anyway?`,
-        [
-          { text: 'Not yet', style: 'cancel' },
-          { text: 'Mark Delivered', onPress: () => archiveOrder(order.id) },
-        ]
-      );
+      confirmAction({
+        title: 'Mark delivered',
+        message: `Only ${pct}% of this order's stems are in hand. Mark it delivered anyway?`,
+        cancelLabel: 'Not yet',
+        confirmLabel: 'Mark delivered',
+        onConfirm: () => archiveOrder(order.id),
+      });
     } else {
       archiveOrder(order.id);
     }
@@ -62,11 +62,11 @@ export default function OrdersScreen() {
       <View style={styles.header}>
         <Text style={styles.title}>Orders</Text>
         <View style={styles.headerActions}>
-          <Pressable style={styles.archiveBtn} onPress={() => router.push('/archive')} hitSlop={8}>
-            <Text style={styles.archiveBtnText}>🗄</Text>
+          <Pressable onPress={() => router.push('/archive')} hitSlop={8}>
+            <Text style={styles.headerLink}>Past orders</Text>
           </Pressable>
           <Pressable style={styles.addBtn} onPress={() => router.push('/order/new')} hitSlop={8}>
-            <Text style={styles.addBtnText}>＋</Text>
+            <Text style={styles.addBtnText}>New</Text>
           </Pressable>
         </View>
       </View>
@@ -88,7 +88,7 @@ export default function OrdersScreen() {
         ListEmptyComponent={
           hydrated ? (
             <Text style={styles.empty}>
-              {query ? 'No orders match your search.' : 'No active orders. Tap ＋ to create one.'}
+              {query ? `No orders match “${query.trim()}”.` : 'No active orders. Tap New to add one.'}
             </Text>
           ) : null
         }
@@ -106,35 +106,33 @@ function createStyles(theme: ThemeTokens) {
       justifyContent: 'space-between',
       marginBottom: spacing.lg,
     },
-    title: { fontFamily: typography.display, fontSize: fontSize.header, color: theme.textPrimary },
-    headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    title: {
+      fontFamily: typography.display,
+      fontSize: fontSize.header,
+      fontWeight: '700',
+      letterSpacing: -0.6,
+      color: theme.textPrimary,
+    },
+    headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+    headerLink: { fontFamily: typography.body, fontSize: fontSize.body, color: theme.primary },
     addBtn: {
-      width: 44,
-      height: 44,
-      borderRadius: radius.xl,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.md,
       backgroundColor: theme.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
-    addBtnText: { color: '#fff', fontSize: 24, lineHeight: 26 },
-    archiveBtn: {
-      width: 44,
-      height: 44,
-      borderRadius: radius.xl,
-      backgroundColor: theme.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.border,
-      alignItems: 'center',
-      justifyContent: 'center',
+    addBtnText: {
+      fontFamily: typography.body,
+      fontSize: fontSize.body,
+      fontWeight: '600',
+      color: theme.surface,
     },
-    archiveBtnText: { fontSize: 20 },
-    list: { paddingBottom: spacing.xl, gap: spacing.sm },
+    list: { paddingBottom: spacing.xl },
     empty: {
       fontFamily: typography.body,
       fontSize: fontSize.body,
       color: theme.textSecondary,
-      marginTop: spacing.xl,
-      textAlign: 'center',
+      marginTop: spacing.lg,
     },
   });
 }
