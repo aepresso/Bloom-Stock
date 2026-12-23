@@ -61,7 +61,7 @@ flowchart LR
 
 | Box | Status | Spec / rule | Code |
 |---|---|---|---|
-| Screens | exists | [001 plan](../specs/001-app-overview/plan.md), [002 UI redesign](../specs/002-ui-redesign/spec.md) | [orders](<../app/(tabs)/orders.tsx>), [inventory](<../app/(tabs)/inventory.tsx>), [stock](<../app/(tabs)/stock.tsx>), [shopping list](<../app/(tabs)/shopping-list.tsx>), [archive](<../app/(tabs)/archive.tsx>), [new order](../app/order/new.tsx), [order detail](<../app/order/[id].tsx>) |
+| Screens | exists | [001 plan](../specs/001-app-overview/plan.md), [002 UI redesign](../specs/002-ui-redesign/spec.md) | [orders](<../app/(tabs)/orders.tsx>), [inventory](<../app/(tabs)/inventory.tsx>), [stock in](../app/stock-in.tsx), [shopping list](<../app/(tabs)/shopping-list.tsx>), [archive](../app/archive.tsx), [new order](../app/order/new.tsx), [order detail](<../app/order/[id].tsx>) |
 | App state + allocation | exists | [001 data model](../specs/001-app-overview/data-model.md) | [store.tsx](../lib/store.tsx), [allocation.ts](../lib/allocation.ts), [hooks/useOrders.ts](../hooks/useOrders.ts), [hooks/useInventory.ts](../hooks/useInventory.ts) |
 | Local cache | planned: today this is the only storage | Constitution IV | [storage.ts](../lib/storage.ts) (current AsyncStorage layer) |
 | Platform adapters | planned | Constitution VII | none yet |
