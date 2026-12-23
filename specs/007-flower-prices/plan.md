@@ -52,7 +52,7 @@ again after design.
 - [research.md](research.md): decisions and the options turned down
 - [data-model.md](data-model.md): fields and rules
 - [quickstart.md](quickstart.md): how to check it works
-- `tasks.md`: created next, by `/speckit-tasks`
+- [tasks.md](tasks.md): the work, step by step
 
 There is no `contracts/` folder, because nothing outside the app uses this feature.
 
