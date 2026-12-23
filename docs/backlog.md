@@ -70,20 +70,3 @@ The picker is shared, so a change affects [new order](../app/order/new.tsx),
 [order detail](../app/order/[id].tsx) and [stock in](../app/stock-in.tsx). The current
 expand-in-place behavior is written into the [app spec](../specs/001-app-overview/SPEC.md)
 (sections 5.3 and 5.4), which needs updating with it.
-
-## Format phone numbers while typing
-
-Added 2026-12-23. Not started.
-
-Add the dashes automatically as a phone number is typed, for example `555-123-4567`.
-
-Today both phone fields show exactly what was typed, and a saved order reopens as plain digits. The
-fields are in [new order](../app/order/new.tsx) and [order detail](../app/order/[id].tsx).
-
-Done when:
-
-- Dashes appear while typing in both fields, and saved numbers open already formatted.
-- Deleting, pasting, and editing in the middle of the number work normally.
-- Numbers that aren't 10 digits, such as ones with a country code, are not cut off or mangled.
-- Storage stays digits only, as [types](../types/index.ts) and [search](../lib/search.ts) expect.
-- The formatting is one shared function with tests.

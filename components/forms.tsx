@@ -5,7 +5,7 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { createElement, useState } from 'react';
+import { createElement, useLayoutEffect, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 
 import { persistImage } from '@/lib/images';
+import { caretAfterFormat, formatPhone } from '@/lib/phone';
 import { fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
 
@@ -38,6 +39,55 @@ export function TextField({
         style={styles.input}
         placeholderTextColor={theme.textSecondary}
         {...props}
+      />
+    </View>
+  );
+}
+
+/** Phone number field that adds dashes while typing. `onChange` gets the formatted text. */
+export function PhoneField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+  const inputRef = useRef<TextInput>(null);
+  // A new object on every edit, so the effect also runs when the text ends up unchanged
+  // (backspacing over a dash).
+  const [caret, setCaret] = useState<{ position: number } | null>(null);
+
+  // On web, rewriting the value sends the cursor to the end, which breaks fixing a digit
+  // in the middle. There the ref is the DOM input, so put the cursor back directly.
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web' || !caret) return;
+    const input = inputRef.current as unknown as HTMLInputElement | null;
+    input?.setSelectionRange(caret.position, caret.position);
+  }, [caret]);
+
+  const handleChange = (typed: string) => {
+    const formatted = formatPhone(typed);
+    if (Platform.OS === 'web') {
+      const input = inputRef.current as unknown as HTMLInputElement | null;
+      const typedCaret = input?.selectionStart ?? typed.length;
+      setCaret({ position: caretAfterFormat(typed, typedCaret, formatted) });
+    }
+    onChange(formatted);
+  };
+
+  return (
+    <View style={styles.field}>
+      <FieldLabel>Phone number</FieldLabel>
+      <TextInput
+        ref={inputRef}
+        style={styles.input}
+        placeholderTextColor={theme.textSecondary}
+        placeholder="555-123-4567"
+        keyboardType="phone-pad"
+        value={value}
+        onChangeText={handleChange}
       />
     </View>
   );
