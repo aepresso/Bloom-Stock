@@ -5,7 +5,7 @@ it once it ships.
 
 ## Record flower prices by hand
 
-Added 2026-12-23. Not started.
+Added 2026-12-23. Not started. Written up in its [spec](../specs/007-flower-prices/spec.md).
 
 Removing the AI receipt reader also removed the only place to enter what flowers cost. Add an
 optional price for each flower in [stock in](../app/stock-in.tsx), with a stem or bunch choice.
@@ -19,7 +19,7 @@ Done when:
 
 ## Suggest prices from the receipt photo with AI
 
-Added 2026-12-23. Not started. Needs the backend and the hand-entered prices above.
+Added 2026-12-23. Not started. Written up in its [spec](../specs/008-price-suggestions/spec.md). Needs the backend and the hand-entered prices above.
 
 AI reads the prices from a receipt photo and fills in the price fields. The florist checks them
 against the photo and saves.
