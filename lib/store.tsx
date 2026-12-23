@@ -10,6 +10,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { allocate, consumeForArchive } from '@/lib/allocation';
+import { showNotice } from '@/lib/confirm';
 import {
   adjustmentsStore,
   inventoryStore,
@@ -109,11 +110,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     const prev = persisted.current;
-    if (state.orders !== prev.orders) void ordersStore.set(state.orders);
-    if (state.inventory !== prev.inventory) void inventoryStore.set(state.inventory);
-    if (state.receipts !== prev.receipts) void receiptsStore.set(state.receipts);
-    if (state.adjustments !== prev.adjustments) void adjustmentsStore.set(state.adjustments);
+    const writes: Promise<void>[] = [];
+    if (state.orders !== prev.orders) writes.push(ordersStore.set(state.orders));
+    if (state.inventory !== prev.inventory) writes.push(inventoryStore.set(state.inventory));
+    if (state.receipts !== prev.receipts) writes.push(receiptsStore.set(state.receipts));
+    if (state.adjustments !== prev.adjustments) {
+      writes.push(adjustmentsStore.set(state.adjustments));
+    }
     persisted.current = state;
+    // Photos can fill the browser's storage. Without this the change looks saved and is
+    // gone after a reload.
+    Promise.all(writes).catch(() =>
+      showNotice(
+        "Couldn't save",
+        "Your last change isn't saved on this device. Its storage may be full of photos."
+      )
+    );
   }, [state, hydrated]);
 
   // --- Order actions -------------------------------------------------------
@@ -148,7 +160,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const archiveOrder = useCallback<StoreValue['archiveOrder']>((id) => {
     setState((prev) => {
       const order = prev.orders.find((o) => o.id === id);
-      if (!order) return prev;
+      // Only an active order can be delivered. Re-archiving would run
+      // consumeForArchive again and remove its stems from inventory twice.
+      if (!order || order.status !== 'active') return prev;
       // Consume stock for the delivered order BEFORE reallocation (SPEC §6).
       const inventory = consumeForArchive(order, prev.inventory);
       const orders = prev.orders.map((o) =>

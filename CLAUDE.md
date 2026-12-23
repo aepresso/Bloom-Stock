@@ -1,7 +1,7 @@
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-specs/001-app-overview/plan.md
+specs/002-ui-redesign/plan.md
 <!-- SPECKIT END -->
 
 ## Documentation must link to related files

@@ -20,7 +20,7 @@ function imagesDir() {
 
 /** Copy a picked/captured image into permanent storage; return its persisted URI. */
 export async function persistImage(sourceUri: string): Promise<string> {
-  if (Platform.OS === 'web') return uriToDataUrl(sourceUri);
+  if (Platform.OS === 'web') return shrinkToDataUrl(sourceUri);
 
   const { File } = require('expo-file-system');
   const dir = imagesDir();
@@ -42,6 +42,34 @@ export async function deleteImage(uri?: string): Promise<void> {
   }
 }
 
+const MAX_WEB_EDGE = 1600;
+
+/**
+ * Browser storage holds about 5 MB for the whole app, and a full-size phone photo is
+ * 3 MB or more, so photos are scaled down first. 1600px keeps receipt text readable.
+ */
+async function shrinkToDataUrl(uri: string): Promise<string> {
+  try {
+    const image = document.createElement('img');
+    image.src = uri;
+    await image.decode();
+    const scale = Math.min(1, MAX_WEB_EDGE / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.naturalWidth * scale);
+    canvas.height = Math.round(image.naturalHeight * scale);
+    const context = canvas.getContext('2d');
+    if (!context) return uriToDataUrl(uri);
+    // JPEG has no transparency; without this, transparent areas turn black.
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.7);
+  } catch {
+    // The browser can't decode this format: keep the original rather than lose it.
+    return uriToDataUrl(uri);
+  }
+}
+
 function uriToDataUrl(uri: string): Promise<string> {
   return fetch(uri)
     .then((res) => res.blob())
@@ -54,15 +82,4 @@ function uriToDataUrl(uri: string): Promise<string> {
           reader.readAsDataURL(blob);
         })
     );
-}
-
-/**
- * Resolve any persisted image URI (data URL or native file URI) to raw base64 +
- * media type, for sending as a Claude multimodal image content block.
- */
-export async function imageToBase64(uri: string): Promise<{ base64: string; mediaType: string }> {
-  const dataUrl = uri.startsWith('data:') ? uri : await uriToDataUrl(uri);
-  const match = /^data:([^;]+);base64,(.*)$/s.exec(dataUrl);
-  if (!match) throw new Error('Could not read image data');
-  return { mediaType: match[1], base64: match[2] };
 }

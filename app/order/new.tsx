@@ -8,7 +8,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  Alert,
   Animated,
   KeyboardAvoidingView,
   Platform,
@@ -21,13 +20,16 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DueDateField, PhotoPicker, Segmented, TextField } from '@/components/forms';
+import { DueDateField, PhotoPicker, PriceField, Segmented, TextField } from '@/components/forms';
 import { FlowerPickerGrid } from '@/components/FlowerPickerGrid';
 import { useOrders } from '@/hooks/useOrders';
 import { useRecencyOrder } from '@/hooks/useRecencyOrder';
+import { confirmAction } from '@/lib/confirm';
 import { deleteImage } from '@/lib/images';
+import { parsePrice } from '@/lib/price';
 import { draftOrderStore } from '@/lib/storage';
-import { fontSize, palette, radius, spacing, typography } from '@/lib/theme';
+import { fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
+import { useTheme } from '@/lib/theme-context';
 import type { DeliveryType, DraftOrder, OrderFlower, PaymentStatus } from '@/types';
 
 function todayIso(): string {
@@ -36,7 +38,26 @@ function todayIso(): string {
   return d.toISOString();
 }
 
+/** Builds a natural-language list of what's missing, e.g. "Needs a name and a flower". */
+function describeMissingFields(
+  customerName: string,
+  dueDateValid: boolean,
+  hasFlower: boolean
+): string {
+  const missing: string[] = [];
+  if (customerName.trim().length === 0) missing.push('a name');
+  if (!dueDateValid) missing.push('a due date');
+  if (!hasFlower) missing.push('a flower');
+
+  if (missing.length === 0) return '';
+  if (missing.length === 1) return `Needs ${missing[0]}`;
+  if (missing.length === 2) return `Needs ${missing[0]} and ${missing[1]}`;
+  return `Needs ${missing[0]}, ${missing[1]}, and ${missing[2]}`;
+}
+
 export default function NewOrderScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { createOrder } = useOrders();
@@ -52,9 +73,12 @@ export default function NewOrderScreen() {
   const [dueDate, setDueDate] = useState(todayIso());
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('delivery');
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('unpaid');
+  const [totalPrice, setTotalPrice] = useState('');
   const [notes, setNotes] = useState('');
   const [referencePhotoUri, setReferencePhotoUri] = useState<string | undefined>();
   const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [showValidationError, setShowValidationError] = useState(false);
+  const [shake] = useState(() => new Animated.Value(0));
 
   // Draft autosave (SPEC §5.3). Gate persistence until the resume prompt resolves so
   // we never overwrite an existing draft before the user decides to keep it.
@@ -67,6 +91,7 @@ export default function NewOrderScreen() {
     if (draft.dueDate) setDueDate(draft.dueDate);
     if (draft.deliveryType) setDeliveryType(draft.deliveryType);
     if (draft.paymentStatus) setPaymentStatus(draft.paymentStatus);
+    setTotalPrice(draft.totalPrice != null ? String(draft.totalPrice) : '');
     setNotes(draft.notes ?? '');
     setReferencePhotoUri(draft.referencePhotoUri);
     setQuantities(Object.fromEntries((draft.flowers ?? []).map((f) => [f.flowerId, f.quantity])));
@@ -80,24 +105,23 @@ export default function NewOrderScreen() {
       if (!active) return;
       const hasContent = !!draft && (!!draft.customerName || (draft.flowers?.length ?? 0) > 0);
       if (draft && hasContent) {
-        Alert.alert('Resume draft?', 'You have an unsaved order in progress.', [
-          {
-            text: 'Discard',
-            style: 'destructive',
-            onPress: () => {
-              void deleteImage(draft.referencePhotoUri);
-              void draftOrderStore.clear();
-              setDraftChecked(true);
-            },
+        // Until this is answered, nothing is autosaved, so it must work on web too
+        // (Alert.alert is a no-op there and the draft was never resumed or saved).
+        confirmAction({
+          title: 'Resume draft?',
+          message: 'You have an unsaved order in progress.',
+          cancelLabel: 'Discard',
+          confirmLabel: 'Resume',
+          onConfirm: () => {
+            applyDraft(draft);
+            setDraftChecked(true);
           },
-          {
-            text: 'Resume',
-            onPress: () => {
-              applyDraft(draft);
-              setDraftChecked(true);
-            },
+          onCancel: () => {
+            void deleteImage(draft.referencePhotoUri);
+            void draftOrderStore.clear();
+            setDraftChecked(true);
           },
-        ]);
+        });
       } else {
         setDraftChecked(true);
       }
@@ -110,6 +134,7 @@ export default function NewOrderScreen() {
   // Persist the draft on every change once the resume decision is made.
   useEffect(() => {
     if (!draftChecked) return;
+    const draftPrice = parsePrice(totalPrice);
     const draft: DraftOrder = {
       customerName,
       instagramHandle,
@@ -117,6 +142,7 @@ export default function NewOrderScreen() {
       dueDate,
       deliveryType,
       paymentStatus,
+      totalPrice: draftPrice.ok ? draftPrice.value : undefined,
       notes,
       referencePhotoUri,
       flowers: Object.entries(quantities)
@@ -133,6 +159,7 @@ export default function NewOrderScreen() {
     dueDate,
     deliveryType,
     paymentStatus,
+    totalPrice,
     notes,
     referencePhotoUri,
     quantities,
@@ -151,14 +178,31 @@ export default function NewOrderScreen() {
     .filter(([, q]) => q > 0)
     .map(([flowerId, quantity]) => ({ flowerId, quantity, fulfilledQuantity: 0 }));
 
+  const price = parsePrice(totalPrice);
+  const dueDateValid =
+    !!dueDate && new Date(dueDate).getTime() >= new Date(todayIso()).setHours(0, 0, 0, 0);
   const isValid =
-    customerName.trim().length > 0 &&
-    !!dueDate &&
-    new Date(dueDate).getTime() >= new Date(todayIso()).setHours(0, 0, 0, 0) &&
-    flowers.length >= 1;
+    customerName.trim().length > 0 && dueDateValid && flowers.length >= 1 && price.ok;
+
+  const validationMessage = price.ok
+    ? describeMissingFields(customerName, dueDateValid, flowers.length >= 1)
+    : 'Enter the total price as a number, like 45 or 45.50';
+
+  const runShake = () => {
+    Animated.sequence([
+      Animated.timing(shake, { toValue: 10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: -10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: 10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: 0, duration: 50, useNativeDriver: true }),
+    ]).start();
+  };
 
   const onSave = () => {
-    if (!isValid) return;
+    if (!isValid) {
+      setShowValidationError(true);
+      runShake();
+      return;
+    }
     createOrder({
       customerName: customerName.trim(),
       instagramHandle: instagramHandle.trim().replace(/^@/, '') || undefined,
@@ -166,6 +210,7 @@ export default function NewOrderScreen() {
       dueDate,
       deliveryType,
       paymentStatus,
+      totalPrice: price.ok ? price.value : undefined,
       notes: notes.trim() || undefined,
       referencePhotoUri,
       flowers,
@@ -181,10 +226,10 @@ export default function NewOrderScreen() {
     >
       <View style={styles.stepsHeader}>
         <Pressable onPress={() => goTo(0)} hitSlop={8}>
-          <Text style={[styles.stepTab, step === 0 && styles.stepTabActive]}>1 · Customer</Text>
+          <Text style={[styles.stepTab, step === 0 && styles.stepTabActive]}>1. Customer</Text>
         </Pressable>
         <Pressable onPress={() => goTo(1)} hitSlop={8}>
-          <Text style={[styles.stepTab, step === 1 && styles.stepTabActive]}>2 · Flowers</Text>
+          <Text style={[styles.stepTab, step === 1 && styles.stepTabActive]}>2. Flowers</Text>
         </Pressable>
       </View>
 
@@ -196,20 +241,20 @@ export default function NewOrderScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <TextField
-              label="Customer Name"
+              label="Customer name"
               value={customerName}
               onChangeText={setCustomerName}
               placeholder="Jane Doe"
             />
             <TextField
-              label="Instagram Handle"
+              label="Instagram handle"
               value={instagramHandle}
               onChangeText={setInstagramHandle}
               placeholder="@handle"
               autoCapitalize="none"
             />
             <TextField
-              label="Phone Number"
+              label="Phone number"
               value={phoneNumber}
               onChangeText={setPhoneNumber}
               placeholder="5551234567"
@@ -226,25 +271,26 @@ export default function NewOrderScreen() {
               ]}
             />
             <Segmented
-              label="Payment Status"
+              label="Payment"
               value={paymentStatus}
               onChange={setPaymentStatus}
               options={[
-                { value: 'unpaid', label: 'Unpaid' },
-                { value: 'partial', label: 'Partial' },
-                { value: 'paid', label: 'Paid' },
+                { value: 'unpaid', label: 'Not paid' },
+                { value: 'partial', label: 'Deposit' },
+                { value: 'paid', label: 'Paid in full' },
               ]}
             />
+            <PriceField value={totalPrice} onChange={setTotalPrice} />
             <TextField
-              label="Special Notes"
+              label="Notes"
               value={notes}
               onChangeText={setNotes}
-              placeholder="Anything to remember…"
+              placeholder="Colors, card message, allergies"
               multiline
             />
             <PhotoPicker uri={referencePhotoUri} onChange={setReferencePhotoUri} />
             <Pressable style={styles.nextBtn} onPress={() => goTo(1)}>
-              <Text style={styles.nextBtnText}>Next: Add Flowers →</Text>
+              <Text style={styles.nextBtnText}>Next: choose flowers</Text>
             </Pressable>
           </ScrollView>
         </View>
@@ -261,15 +307,17 @@ export default function NewOrderScreen() {
 
       {/* Persistent Save footer (both steps) */}
       <View style={[styles.footer, { paddingBottom: insets.bottom || spacing.md }]}>
-        <Pressable
-          style={[styles.saveBtn, !isValid && styles.saveBtnDisabled]}
-          onPress={onSave}
-          disabled={!isValid}
-        >
-          <Text style={styles.saveBtnText}>
-            {isValid ? 'Save Order' : 'Add a name, due date & a flower'}
-          </Text>
-        </Pressable>
+        {showValidationError && !isValid ? (
+          <Text style={styles.validationError}>{validationMessage}</Text>
+        ) : null}
+        <Animated.View style={{ transform: [{ translateX: shake }] }}>
+          <Pressable
+            style={[styles.saveBtn, !isValid && styles.saveBtnDisabled]}
+            onPress={onSave}
+          >
+            <Text style={[styles.saveBtnText, !isValid && styles.saveBtnTextDisabled]}>Save order</Text>
+          </Pressable>
+        </Animated.View>
       </View>
     </KeyboardAvoidingView>
   );
@@ -286,42 +334,52 @@ function setQuantity(set: React.Dispatch<React.SetStateAction<Record<string, num
     });
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.background },
-  stepsHeader: {
-    flexDirection: 'row',
-    gap: spacing.xl,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  stepTab: { fontFamily: typography.body, fontSize: fontSize.body, color: palette.textSecondary },
-  stepTabActive: { color: palette.primary, fontWeight: '700' },
-  panels: { flex: 1, flexDirection: 'row' },
-  panel: { flex: 1 },
-  scroll: { padding: spacing.lg, paddingBottom: spacing.xl },
-  nextBtn: {
-    backgroundColor: palette.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-    marginTop: spacing.sm,
-  },
-  nextBtnText: { fontFamily: typography.body, fontSize: fontSize.body, color: palette.primary },
-  footer: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    backgroundColor: palette.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.border,
-  },
-  saveBtn: {
-    backgroundColor: palette.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-  },
-  saveBtnDisabled: { backgroundColor: palette.progressTrack },
-  saveBtnText: { color: '#fff', fontFamily: typography.body, fontSize: fontSize.subtitle, fontWeight: '700' },
-});
+function createStyles(theme: ThemeTokens) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: theme.background },
+    stepsHeader: {
+      flexDirection: 'row',
+      gap: spacing.xl,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+    },
+    stepTab: { fontFamily: typography.body, fontSize: fontSize.body, color: theme.textSecondary },
+    stepTabActive: { color: theme.textPrimary, fontWeight: '700' },
+    panels: { flex: 1, flexDirection: 'row' },
+    panel: { flex: 1 },
+    scroll: { padding: spacing.lg, paddingBottom: spacing.xl },
+    nextBtn: {
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: radius.md,
+      paddingVertical: spacing.md,
+      alignItems: 'center',
+      marginTop: spacing.sm,
+    },
+    nextBtnText: { fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '600', color: theme.textPrimary },
+    footer: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.md,
+      backgroundColor: theme.surface,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.border,
+    },
+    saveBtn: {
+      backgroundColor: theme.primary,
+      borderRadius: radius.md,
+      paddingVertical: spacing.md + 2,
+      alignItems: 'center',
+    },
+    saveBtnDisabled: { backgroundColor: theme.progressTrack },
+    saveBtnTextDisabled: { color: theme.textSecondary },
+    saveBtnText: { color: theme.surface, fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '600' },
+    validationError: {
+      fontFamily: typography.body,
+      fontSize: fontSize.caption,
+      color: theme.danger,
+      textAlign: 'center',
+      marginBottom: spacing.sm,
+    },
+  });
+}

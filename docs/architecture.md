@@ -25,7 +25,7 @@ flowchart LR
 
     subgraph Vercel["Vercel server functions"]
         IntakeFn["Intake endpoint: validate, rate limit"]
-        AiFn["AI functions: receipt parse, order estimate"]
+        AiFn["AI function: order estimate"]
         PushFn["Push sender"]
     end
 
@@ -56,22 +56,22 @@ flowchart LR
     Salesforce <-.-> DB
 
     classDef planned stroke-dasharray: 5 5
-    class Cache,Adapters,Sync,OrderForm,IntakeFn,AiFn,PushFn,Auth,DB,Files,Salesforce planned
+    class Cache,Adapters,Sync,OrderForm,IntakeFn,AiFn,PushFn,Auth,DB,Files,OpenRouter,Salesforce planned
 ```
 
 | Box | Status | Spec / rule | Code |
 |---|---|---|---|
-| Screens | exists | [001 plan](../specs/001-app-overview/plan.md), [002 UI redesign](../specs/002-ui-redesign/spec.md) | [orders](<../app/(tabs)/orders.tsx>), [inventory](<../app/(tabs)/inventory.tsx>), [stock](<../app/(tabs)/stock.tsx>), [shopping list](<../app/(tabs)/shopping-list.tsx>), [archive](<../app/(tabs)/archive.tsx>), [new order](../app/order/new.tsx), [order detail](<../app/order/[id].tsx>) |
+| Screens | exists | [001 plan](../specs/001-app-overview/plan.md), [002 UI redesign](../specs/002-ui-redesign/spec.md) | [orders](<../app/(tabs)/orders.tsx>), [inventory](<../app/(tabs)/inventory.tsx>), [stock in](../app/stock-in.tsx), [shopping list](<../app/(tabs)/shopping-list.tsx>), [archive](../app/archive.tsx), [new order](../app/order/new.tsx), [order detail](<../app/order/[id].tsx>) |
 | App state + allocation | exists | [001 data model](../specs/001-app-overview/data-model.md) | [store.tsx](../lib/store.tsx), [allocation.ts](../lib/allocation.ts), [hooks/useOrders.ts](../hooks/useOrders.ts), [hooks/useInventory.ts](../hooks/useInventory.ts) |
 | Local cache | planned: today this is the only storage | Constitution IV | [storage.ts](../lib/storage.ts) (current AsyncStorage layer) |
 | Platform adapters | planned | Constitution VII | none yet |
 | Sync engine | planned | Constitution IV (conflict rule required in its spec) | none yet |
 | Order form | planned | Constitution I, IV, VI | none yet |
 | Intake endpoint | planned | Constitution I, IV, VI | none yet |
-| AI functions | planned: today the call runs in the browser | Constitution V, VI; [receipt contract](../specs/001-app-overview/contracts/claude-receipt-parsing.md) | [claude.ts](../lib/claude.ts) (moves server-side) |
+| AI function | planned: AI receipt parsing was [removed](../specs/001-app-overview/contracts/claude-receipt-parsing.md) | Constitution V, VI | none yet |
 | Push sender | planned | Constitution V, VI | none yet |
 | Auth, Postgres, Storage | planned | Constitution II, IV | none yet |
-| OpenRouter | exists | Constitution V | [claude.ts](../lib/claude.ts) |
+| OpenRouter | planned | Constitution V | none yet |
 | Salesforce | planned, optional | Constitution V | none yet |
 
 ## Order intake flow

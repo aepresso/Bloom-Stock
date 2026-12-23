@@ -17,9 +17,11 @@ import {
 } from 'react-native';
 
 import { persistImage } from '@/lib/images';
-import { fontSize, palette, radius, spacing, typography } from '@/lib/theme';
+import { fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
+import { useTheme } from '@/lib/theme-context';
 
 export function FieldLabel({ children }: { children: string }) {
+  const styles = createStyles(useTheme());
   return <Text style={styles.label}>{children}</Text>;
 }
 
@@ -27,14 +29,44 @@ export function TextField({
   label,
   ...props
 }: { label: string } & TextInputProps) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   return (
     <View style={styles.field}>
       <FieldLabel>{label}</FieldLabel>
       <TextInput
         style={styles.input}
-        placeholderTextColor={palette.textSecondary}
+        placeholderTextColor={theme.textSecondary}
         {...props}
       />
+    </View>
+  );
+}
+
+/** Numeric total-price field, shown with a "$" prefix (5.3 Payment section). */
+export function PriceField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+  return (
+    <View style={styles.field}>
+      <FieldLabel>Total price</FieldLabel>
+      <View style={styles.priceRow}>
+        <Text style={styles.pricePrefix}>$</Text>
+        <TextInput
+          style={styles.priceInput}
+          placeholderTextColor={theme.textSecondary}
+          placeholder="0.00"
+          keyboardType="decimal-pad"
+          value={value}
+          onChangeText={onChange}
+        />
+      </View>
     </View>
   );
 }
@@ -51,6 +83,7 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (v: T) => void;
 }) {
+  const styles = createStyles(useTheme());
   return (
     <View style={styles.field}>
       <FieldLabel>{label}</FieldLabel>
@@ -82,10 +115,21 @@ export function DueDateField({
   value: string; // ISO date
   onChange: (iso: string) => void;
 }) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const [show, setShow] = useState(Platform.OS === 'ios');
   const date = value ? new Date(value) : new Date();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+
+  // Local-date (not UTC) yyyy-mm-dd, since toISOString() converts to UTC and
+  // can roll the displayed/min date back a day for timezones behind UTC.
+  const toLocalDateString = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
 
   // @react-native-community/datetimepicker has no web implementation — use a
   // native HTML date input there instead (created imperatively to avoid pulling
@@ -93,17 +137,17 @@ export function DueDateField({
   if (Platform.OS === 'web') {
     return (
       <View style={styles.field}>
-        <FieldLabel>Due Date</FieldLabel>
+        <FieldLabel>Due date</FieldLabel>
         {createElement('input', {
           type: 'date',
-          value: date.toISOString().slice(0, 10),
-          min: today.toISOString().slice(0, 10),
+          value: toLocalDateString(date),
+          min: toLocalDateString(today),
           onChange: (e: { target: { value: string } }) => {
             if (!e.target.value) return;
             const picked = new Date(`${e.target.value}T12:00:00`);
             onChange(picked.toISOString());
           },
-          style: webDateInputStyle,
+          style: webDateInputStyle(theme),
         })}
       </View>
     );
@@ -111,7 +155,7 @@ export function DueDateField({
 
   return (
     <View style={styles.field}>
-      <FieldLabel>Due Date</FieldLabel>
+      <FieldLabel>Due date</FieldLabel>
       {Platform.OS === 'android' && (
         <Pressable style={styles.input} onPress={() => setShow(true)}>
           <Text style={styles.inputText}>{date.toLocaleDateString()}</Text>
@@ -133,17 +177,19 @@ export function DueDateField({
   );
 }
 
-const webDateInputStyle: Record<string, string | number> = {
-  backgroundColor: palette.surface,
-  border: `1px solid ${palette.border}`,
-  borderRadius: radius.md,
-  padding: spacing.md,
-  fontFamily: typography.body,
-  fontSize: fontSize.body,
-  color: palette.textPrimary,
-  width: '100%',
-  boxSizing: 'border-box',
-};
+function webDateInputStyle(theme: ThemeTokens): Record<string, string | number> {
+  return {
+    backgroundColor: theme.surface,
+    border: `1px solid ${theme.border}`,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    fontFamily: typography.body ?? 'inherit',
+    fontSize: fontSize.body,
+    color: theme.textPrimary,
+    width: '100%',
+    boxSizing: 'border-box',
+  };
+}
 
 /** Camera/library reference-photo picker; persists the chosen image locally (5.3). */
 export function PhotoPicker({
@@ -153,6 +199,8 @@ export function PhotoPicker({
   uri?: string;
   onChange: (uri: string | undefined) => void;
 }) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const pick = async (fromCamera: boolean) => {
     const perm = fromCamera
       ? await ImagePicker.requestCameraPermissionsAsync()
@@ -168,18 +216,18 @@ export function PhotoPicker({
 
   return (
     <View style={styles.field}>
-      <FieldLabel>Reference Photo</FieldLabel>
+      <FieldLabel>Reference photo</FieldLabel>
       {uri ? <Image source={{ uri }} style={styles.photo} contentFit="cover" /> : null}
       <View style={styles.photoRow}>
         <Pressable style={styles.photoBtn} onPress={() => pick(true)}>
-          <Text style={styles.photoBtnText}>📷 Camera</Text>
+          <Text style={styles.photoBtnText}>Take photo</Text>
         </Pressable>
         <Pressable style={styles.photoBtn} onPress={() => pick(false)}>
-          <Text style={styles.photoBtnText}>📁 Library</Text>
+          <Text style={styles.photoBtnText}>Choose photo</Text>
         </Pressable>
         {uri ? (
           <Pressable style={styles.photoBtn} onPress={() => onChange(undefined)}>
-            <Text style={[styles.photoBtnText, { color: palette.danger }]}>Remove</Text>
+            <Text style={[styles.photoBtnText, { color: theme.danger }]}>Remove</Text>
           </Pressable>
         ) : null}
       </View>
@@ -187,49 +235,72 @@ export function PhotoPicker({
   );
 }
 
-const styles = StyleSheet.create({
-  field: { marginBottom: spacing.lg },
-  label: {
-    fontFamily: typography.body,
-    fontSize: fontSize.caption,
-    color: palette.textSecondary,
-    marginBottom: spacing.xs,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  input: {
-    backgroundColor: palette.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    fontFamily: typography.body,
-    fontSize: fontSize.body,
-    color: palette.textPrimary,
-  },
-  inputText: { fontFamily: typography.body, fontSize: fontSize.body, color: palette.textPrimary },
-  segment: {
-    flexDirection: 'row',
-    backgroundColor: palette.background,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.border,
-    overflow: 'hidden',
-  },
-  segmentItem: { flex: 1, paddingVertical: spacing.md, alignItems: 'center' },
-  segmentItemActive: { backgroundColor: palette.primary },
-  segmentText: { fontFamily: typography.body, fontSize: fontSize.body, color: palette.textSecondary },
-  segmentTextActive: { color: '#fff', fontWeight: '600' },
-  photo: { width: '100%', height: 160, borderRadius: radius.md, marginBottom: spacing.sm },
-  photoRow: { flexDirection: 'row', gap: spacing.sm },
-  photoBtn: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
-    backgroundColor: palette.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.border,
-  },
-  photoBtnText: { fontFamily: typography.body, fontSize: fontSize.body, color: palette.primary },
-});
+function createStyles(theme: ThemeTokens) {
+  return StyleSheet.create({
+    field: { marginBottom: spacing.lg },
+    label: {
+      fontFamily: typography.body,
+      fontSize: fontSize.caption + 1,
+      fontWeight: '600',
+      color: theme.textSecondary,
+      marginBottom: spacing.xs + 2,
+    },
+    input: {
+      backgroundColor: theme.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.md,
+      fontFamily: typography.body,
+      fontSize: fontSize.body,
+      color: theme.textPrimary,
+    },
+    inputText: { fontFamily: typography.body, fontSize: fontSize.body, color: theme.textPrimary },
+    priceRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+    },
+    pricePrefix: {
+      fontFamily: typography.body,
+      fontSize: fontSize.body,
+      color: theme.textSecondary,
+      marginRight: spacing.xs,
+    },
+    priceInput: {
+      flex: 1,
+      paddingVertical: spacing.md,
+      fontFamily: typography.body,
+      fontSize: fontSize.body,
+      color: theme.textPrimary,
+    },
+    segment: {
+      flexDirection: 'row',
+      backgroundColor: theme.background,
+      borderRadius: radius.md,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
+      overflow: 'hidden',
+    },
+    segmentItem: { flex: 1, paddingVertical: spacing.md, alignItems: 'center' },
+    segmentItemActive: { backgroundColor: theme.primary },
+    segmentText: { fontFamily: typography.body, fontSize: fontSize.body, color: theme.textSecondary },
+    segmentTextActive: { color: theme.surface, fontWeight: '600' },
+    photo: { width: '100%', height: 160, borderRadius: radius.lg, marginBottom: spacing.sm },
+    photoRow: { flexDirection: 'row', gap: spacing.sm },
+    photoBtn: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm + 2,
+      borderRadius: radius.md,
+      backgroundColor: theme.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
+    },
+    photoBtnText: { fontFamily: typography.body, fontSize: fontSize.body, color: theme.primary },
+  });
+}

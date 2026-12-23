@@ -1,10 +1,14 @@
-// Shopping List row (SPEC §5.1). Names the flower, the deficit count, and the
-// earliest order driving the need (for context). Tapping opens that Order Detail.
+// Shopping List row (SPEC §5.1 + flow redesign). Names the flower, the deficit, and
+// the earliest order driving the need. Tapping expands the row to show EVERY active
+// order demanding this flower (has X of Y); tapping a line opens that order.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useGroupedList } from '@/components/GroupedList';
 import { flowerName } from '@/data/flowers';
-import { fontSize, palette, radius, spacing, typography } from '@/lib/theme';
+import type { DemandLine } from '@/lib/allocation';
+import { fontSize, numeric, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
+import { useTheme } from '@/lib/theme-context';
 
 function formatDue(iso: string): string {
   const d = new Date(iso);
@@ -15,45 +19,105 @@ function formatDue(iso: string): string {
 export function ShoppingListRow({
   flowerId,
   deficit,
-  customerName,
-  dueDate,
-  onPress,
+  demand,
+  urgent,
+  expanded,
+  onToggle,
+  onOpenOrder,
 }: {
   flowerId: string;
   deficit: number;
-  customerName: string;
-  dueDate: string;
-  onPress: () => void;
+  demand: DemandLine[];
+  /** Earliest driving order is due within ~2 days. */
+  urgent: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+  onOpenOrder: (orderId: string) => void;
 }) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+  const grouped = useGroupedList();
+  const earliest = demand[0];
+
   return (
-    <Pressable style={styles.row} onPress={onPress}>
+    <Pressable style={grouped.row} onPress={onToggle} accessibilityState={{ expanded }}>
       <View style={styles.headerLine}>
-        <Text style={styles.name}>{flowerName(flowerId)}</Text>
-        <Text style={styles.need}>need {deficit}</Text>
+        <View style={styles.body}>
+          <Text style={styles.name}>{flowerName(flowerId)}</Text>
+          <Text style={styles.context}>
+            {demand.length > 1
+              ? `${demand.length} orders, first due ${earliest ? formatDue(earliest.dueDate) : ''}`
+              : earliest
+                ? `${earliest.customerName}, due ${formatDue(earliest.dueDate)}`
+                : ''}
+          </Text>
+        </View>
+        <View style={styles.tag}>
+          <Text style={[styles.tagNumber, { color: urgent ? theme.danger : theme.warning }]}>
+            {deficit}
+          </Text>
+          <Text style={styles.tagUnit}>short</Text>
+        </View>
       </View>
-      <Text style={styles.context}>
-        for {customerName} · Due {formatDue(dueDate)}
-      </Text>
+
+      {expanded ? (
+        <View style={styles.expansion}>
+          {demand.map((d) => (
+            <Pressable key={d.orderId} style={styles.demandLine} onPress={() => onOpenOrder(d.orderId)}>
+              <Text style={styles.demandName} numberOfLines={1}>
+                {d.customerName}
+              </Text>
+              <Text style={styles.demandMeta}>
+                {formatDue(d.dueDate)}, has {d.fulfilledQuantity} of {d.quantity}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    backgroundColor: palette.surface,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.border,
-    padding: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  headerLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  name: { fontFamily: typography.display, fontSize: fontSize.subtitle, color: palette.textPrimary },
-  need: { fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '700', color: palette.accent },
-  context: {
-    fontFamily: typography.body,
-    fontSize: fontSize.caption,
-    color: palette.textSecondary,
-    marginTop: 2,
-  },
-});
+function createStyles(theme: ThemeTokens) {
+  return StyleSheet.create({
+    headerLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    body: { flex: 1, minWidth: 0 },
+    name: {
+      fontFamily: typography.body,
+      fontSize: fontSize.subtitle,
+      fontWeight: '600',
+      color: theme.textPrimary,
+    },
+    context: {
+      fontFamily: typography.body,
+      fontSize: fontSize.caption + 1,
+      color: theme.textSecondary,
+      marginTop: 1,
+    },
+    tag: { alignItems: 'flex-end', minWidth: 48 },
+    tagNumber: { fontFamily: typography.body, fontSize: 26, lineHeight: 28, ...numeric },
+    tagUnit: { fontFamily: typography.body, fontSize: fontSize.caption, color: theme.textSecondary },
+    expansion: {
+      marginTop: spacing.sm,
+      backgroundColor: theme.flowerCard,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+    },
+    demandLine: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: spacing.sm,
+    },
+    demandName: {
+      flex: 1,
+      fontFamily: typography.body,
+      fontSize: fontSize.body,
+      fontWeight: '600',
+      color: theme.primary,
+    },
+    demandMeta: { fontFamily: typography.body, fontSize: fontSize.caption + 1, color: theme.textSecondary },
+  });
+}

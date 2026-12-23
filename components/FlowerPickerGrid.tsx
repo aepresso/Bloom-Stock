@@ -8,18 +8,12 @@
 // the ranking while the user is typing.
 
 import { useMemo, useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Reanimated, { Layout } from 'react-native-reanimated';
 
 import { FLOWERS } from '@/data/flowers';
-import { fontSize, palette, radius, spacing, typography } from '@/lib/theme';
+import { fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
+import { useTheme } from '@/lib/theme-context';
 import type { Flower } from '@/types';
 
 type Props = {
@@ -38,8 +32,8 @@ export function FlowerPickerGrid({
   recencyOrder,
   flowers = FLOWERS,
 }: Props) {
-  const { width } = useWindowDimensions();
-  const numColumns = width >= 700 ? 3 : 2;
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -65,35 +59,31 @@ export function FlowerPickerGrid({
       <TextInput
         style={styles.search}
         placeholder="Search flowers…"
-        placeholderTextColor={palette.textSecondary}
+        placeholderTextColor={theme.textSecondary}
         value={search}
         onChangeText={setSearch}
         autoCorrect={false}
       />
-      <FlatList
-        key={numColumns} // numColumns can't change on a mounted FlatList
-        data={visible}
-        keyExtractor={(f) => f.id}
-        numColumns={numColumns}
-        columnWrapperStyle={styles.row}
-        contentContainerStyle={styles.grid}
-        keyboardShouldPersistTaps="handled"
-        renderItem={({ item }) => {
-          const qty = quantities[item.id] ?? 0;
-          const selected = qty > 0;
-          const expanded = expandedId === item.id;
-          return (
-            <FlowerCard
-              flower={item}
-              qty={qty}
-              selected={selected}
-              expanded={expanded}
-              onToggleExpand={() => setExpandedId(expanded ? null : item.id)}
-              onSetQuantity={(n) => onSetQuantity(item.id, n)}
-            />
-          );
-        }}
-      />
+      <ScrollView contentContainerStyle={styles.grid} keyboardShouldPersistTaps="handled">
+        <View style={styles.row}>
+          {visible.map((item) => {
+            const qty = quantities[item.id] ?? 0;
+            const selected = qty > 0;
+            const expanded = expandedId === item.id;
+            return (
+              <FlowerCard
+                key={item.id}
+                flower={item}
+                qty={qty}
+                selected={selected}
+                expanded={expanded}
+                onToggleExpand={() => setExpandedId(expanded ? null : item.id)}
+                onSetQuantity={(n) => onSetQuantity(item.id, n)}
+              />
+            );
+          })}
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -113,20 +103,49 @@ function FlowerCard({
   onToggleExpand: () => void;
   onSetQuantity: (n: number) => void;
 }) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const [draft, setDraft] = useState(String(qty || ''));
+  const [scale] = useState(() => new Animated.Value(1));
+
+  // Keep the typed draft in sync when the card is collapsed (i.e. not being
+  // actively edited) so a stale typed value can't reappear if `qty` changes
+  // from elsewhere (e.g. cleared by the parent) while this card stays mounted.
+  const [seededQty, setSeededQty] = useState(qty);
+  if (!expanded && seededQty !== qty) {
+    setSeededQty(qty);
+    setDraft(String(qty || ''));
+  }
 
   const commitTyped = () => {
     const n = Math.max(0, Math.floor(Number(draft) || 0));
     onSetQuantity(n);
   };
 
+  const onPressIn = () => {
+    Animated.spring(scale, { toValue: 0.97, useNativeDriver: true, speed: 50, bounciness: 0 }).start();
+  };
+  const onPressOut = () => {
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 50, bounciness: 0 }).start();
+  };
+
   return (
-    <View style={[styles.card, selected && styles.cardSelected]}>
-      <Pressable onPress={onToggleExpand} style={styles.cardHeader}>
-        <Text style={styles.cardName} numberOfLines={2}>
-          {flower.name}
-        </Text>
-        {selected && !expanded ? <Text style={styles.cardBadge}>{qty}</Text> : null}
+    <Reanimated.View
+      layout={Layout.duration(200)}
+      style={[styles.card, selected && styles.cardSelected, expanded && styles.cardExpanded]}
+    >
+      <Pressable
+        onPress={onToggleExpand}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        style={({ pressed }) => [styles.cardHeader, pressed && styles.cardHeaderPressed]}
+      >
+        <Animated.View style={[styles.cardHeaderInner, { transform: [{ scale }] }]}>
+          <Text style={styles.cardName} numberOfLines={2}>
+            {flower.name}
+          </Text>
+          {selected && !expanded ? <Text style={styles.cardBadge}>{qty}</Text> : null}
+        </Animated.View>
       </Pressable>
 
       {expanded ? (
@@ -150,7 +169,7 @@ function FlowerCard({
             onEndEditing={commitTyped}
             onBlur={commitTyped}
             placeholder="0"
-            placeholderTextColor={palette.textSecondary}
+            placeholderTextColor={theme.textSecondary}
           />
           <Pressable
             hitSlop={8}
@@ -165,73 +184,95 @@ function FlowerCard({
           </Pressable>
         </View>
       ) : null}
-    </View>
+    </Reanimated.View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  search: {
-    backgroundColor: palette.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontFamily: typography.body,
-    fontSize: fontSize.body,
-    color: palette.textPrimary,
-    marginBottom: spacing.md,
-  },
-  grid: { paddingBottom: spacing.xl, gap: spacing.sm },
-  row: { gap: spacing.sm },
-  card: {
-    flex: 1,
-    // Signature pressed-botanical surface tint (SPEC §8).
-    backgroundColor: palette.flowerCard,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.border,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    minHeight: 72,
-  },
-  cardSelected: { borderColor: palette.primary, borderWidth: 1.5 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  cardName: {
-    flex: 1,
-    fontFamily: typography.body,
-    fontSize: fontSize.body,
-    color: palette.textPrimary,
-  },
-  cardBadge: {
-    fontFamily: typography.body,
-    fontSize: fontSize.body,
-    fontWeight: '700',
-    color: palette.primary,
-    marginLeft: spacing.sm,
-  },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.md,
-    gap: spacing.sm,
-  },
-  stepBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.sm,
-    backgroundColor: palette.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepBtnText: { fontSize: 22, color: palette.primary, lineHeight: 24 },
-  qtyInput: {
-    flex: 1,
-    textAlign: 'center',
-    fontFamily: typography.body,
-    fontSize: fontSize.subtitle,
-    color: palette.textPrimary,
-    paddingVertical: spacing.xs,
-  },
-});
+function createStyles(theme: ThemeTokens) {
+  return StyleSheet.create({
+    container: { flex: 1 },
+    search: {
+      backgroundColor: theme.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.md,
+      fontFamily: typography.body,
+      fontSize: fontSize.body,
+      color: theme.textPrimary,
+      marginBottom: spacing.md,
+    },
+    grid: { paddingBottom: spacing.xl },
+    row: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      rowGap: spacing.md,
+      columnGap: spacing.sm,
+    },
+    card: {
+      minWidth: 160,
+      flexGrow: 1,
+      flexBasis: 160,
+      // Signature pressed-botanical surface tint (SPEC §8).
+      backgroundColor: theme.flowerCard,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
+      borderRadius: radius.lg,
+      padding: spacing.md + spacing.xs,
+      minHeight: 72,
+    },
+    cardExpanded: {
+      flexBasis: '100%',
+      minWidth: '100%',
+    },
+    cardSelected: { borderColor: theme.primary, borderWidth: 1.5 },
+    cardHeader: { flexDirection: 'row' },
+    cardHeaderPressed: { opacity: 0.85 },
+    cardHeaderInner: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      flex: 1,
+      marginTop: spacing.xs,
+      marginLeft: spacing.xs,
+    },
+    cardName: {
+      flex: 1,
+      fontFamily: typography.body,
+      fontSize: fontSize.body,
+      color: theme.textPrimary,
+    },
+    cardBadge: {
+      fontFamily: typography.body,
+      fontSize: fontSize.body,
+      fontWeight: '700',
+      color: theme.primary,
+      marginLeft: spacing.sm,
+    },
+    stepper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: spacing.md,
+      gap: spacing.sm,
+    },
+    stepBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.sm,
+      backgroundColor: theme.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stepBtnText: { fontSize: 22, color: theme.primary, lineHeight: 24 },
+    qtyInput: {
+      flex: 1,
+      textAlign: 'center',
+      fontFamily: typography.body,
+      fontSize: fontSize.subtitle,
+      color: theme.textPrimary,
+      paddingVertical: spacing.xs,
+    },
+  });
+}
