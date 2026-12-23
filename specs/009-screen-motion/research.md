@@ -114,7 +114,7 @@ same order, but tapping a second order 110 ms later still opened both.
 
 ## 8. Lists inside tabs can't scroll today
 
-**Finding**: On the live site and in this branch, a list longer than the screen inside a tab doesn't
+**Finding**: On the live site, before the fix below, a list longer than the screen inside a tab doesn't
 scroll. With 20 active orders on an iPhone-sized screen, the later ones can't be reached. Past orders
 scrolls, because it isn't inside a tab.
 

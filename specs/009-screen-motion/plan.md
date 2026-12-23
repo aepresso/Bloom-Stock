@@ -88,9 +88,10 @@ screen, and browser-only code stays in one `.web.tsx` file.
 
 ## Order of work
 
-1. Fix the tab screens that can't scroll. This bug is in the app today
+1. Fix the tab screens that can't scroll
    ([research, section 8](research.md#8-lists-inside-tabs-cant-scroll-today)). Keeping her scroll
-   position means nothing until it's fixed, so it should go out first, in its own pull request.
+   position means nothing until that works. **Done** on this branch, in
+   [the tab layout](<../../app/(tabs)/_layout.tsx>).
 2. The motion rules, their tests and the shared setting. Nothing visible changes.
 3. Sliding screens, the back swipe and the double-tap guard.
 4. The tab and + press.

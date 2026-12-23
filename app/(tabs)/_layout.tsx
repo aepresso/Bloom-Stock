@@ -161,14 +161,14 @@ export default function TabsLayout() {
             {triggers}
           </TabList>
           <View style={styles.content}>
-            <TabSlot />
+            <TabSlot style={styles.slot} />
           </View>
         </>
       ) : (
         // iPhone: content above, bottom tab bar.
         <>
           <View style={styles.content}>
-            <TabSlot />
+            <TabSlot style={styles.slot} />
           </View>
           <TabList style={[styles.bottomBar, { paddingBottom: insets.bottom || spacing.sm }]}>
             {leftTriggers}
@@ -188,6 +188,9 @@ function createStyles(theme: ThemeTokens) {
     root: { flex: 1, flexDirection: 'column', backgroundColor: theme.background },
     rootWide: { flexDirection: 'row' },
     content: { flex: 1, backgroundColor: theme.background },
+    // TabSlot doesn't shrink by default, so on web a long list grew past the screen
+    // instead of scrolling inside it.
+    slot: { flexShrink: 1 },
 
     bottomBar: {
       flexDirection: 'row',
