@@ -46,3 +46,4 @@ coverage/
 a.out
 
 .vercel
+graphify-out/
