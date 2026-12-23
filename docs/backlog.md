@@ -29,6 +29,27 @@ The removed version is described in the
 [old receipt contract](../specs/001-app-overview/contracts/claude-receipt-parsing.md). The
 [receipt archive spec](../specs/004-receipt-archive/spec.md) covers price history.
 
+## Hide flowers with no stock from the Stock tab
+
+Added 2026-12-23. Not started.
+
+Adjusting a flower down to 0 leaves it in the Stock list, showing 0. It should disappear.
+
+It stays because the [store](../lib/store.tsx) keeps a record for every flower ever stocked, and
+[inventory](<../app/(tabs)/inventory.tsx>) lists all of them.
+
+Hide the row, but keep the record. It holds the last price, which stocking in shows as
+"Last time" ([flower prices](../specs/007-flower-prices/spec.md)).
+
+Done when:
+
+- A flower with 0 on hand isn't in the Stock list, whether it got there by an adjustment or a delivered
+  order. If an order still needs it, it shows on the
+  [shopping list](<../app/(tabs)/shopping-list.tsx>) instead.
+- Stocking it in again brings it back, with its last price.
+- When every flower is at 0, the Stock tab shows its empty message.
+- The unused "None in stock" note is removed from [InventoryRow](../components/InventoryRow.tsx).
+
 ## Redo the flower picker interaction
 
 Added 2026-12-23. Not started.
