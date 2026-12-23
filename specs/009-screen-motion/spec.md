@@ -2,7 +2,7 @@
 
 **Feature Branch**: `009-screen-motion`
 **Created**: 2026-12-23
-**Status**: Draft
+**Status**: Planned, not built
 **Input**: "Add sliding animations when moving between child views in each tab, so the settings page should slide. Keep it friendly to people with old phones: if their phone is older than, say, 2022, reduce animations. I also want a slight animation when pressing the bottom tabs. It needs to be reflexive so the app feels lively."
 
 ## User Scenarios & Testing *(mandatory)*
@@ -113,7 +113,8 @@ phone with its reduce motion setting on.
 
 ### Measurable Outcomes
 
-- **SC-901**: A slide finishes within 0.35 seconds, and the quick fade within 0.15 seconds.
+- **SC-901**: A screen finishes sliding within 0.35 seconds, or fading within 0.15 seconds. Panels that
+  rise from the bottom keep today's 0.25 seconds.
 - **SC-902**: A tab visibly reacts within 0.1 seconds of being touched, in 20 out of 20 presses.
 - **SC-903**: On her own phone, 20 screens opened in a row show no visible stutter.
 - **SC-904**: With reduced motion, nothing on any screen slides, springs or shakes.
@@ -144,9 +145,12 @@ phone with its reduce motion setting on.
 - Code this will change: [app frame](../../app/_layout.tsx), [tabs](<../../app/(tabs)/_layout.tsx>),
   [order screens](../../app/order/_layout.tsx), [new order](../../app/order/new.tsx),
   [shopping list](<../../app/(tabs)/shopping-list.tsx>), [inventory](<../../app/(tabs)/inventory.tsx>),
-  [stock in](../../app/stock-in.tsx), [device storage](../../lib/storage.ts)
+  [stock in](../../app/stock-in.tsx), [flower picker](../../components/FlowerPickerGrid.tsx),
+  [device storage](../../lib/storage.ts)
 - Screens that will slide: [settings](../../app/settings.tsx), [past orders](../../app/archive.tsx),
   [order](<../../app/order/[id].tsx>)
 - Related specs: [flow redesign](../003-flow-redesign/spec.md), [UI redesign](../002-ui-redesign/spec.md)
 - Related docs: [backlog](../../docs/backlog.md), [constitution](../../.specify/memory/constitution.md)
+- Plan: [plan](plan.md), [research](research.md), [data model](data-model.md),
+  [quickstart](quickstart.md)
 - Quality check: [requirements checklist](checklists/requirements.md)
