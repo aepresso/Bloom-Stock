@@ -25,6 +25,7 @@ import { flowerName } from '@/data/flowers';
 import { useInventory } from '@/hooks/useInventory';
 import { useReceipts } from '@/hooks/useReceipts';
 import { allocationsForFlower } from '@/lib/allocation';
+import { formatUnitPrice } from '@/lib/price';
 import { receiptItemCount } from '@/lib/receipts';
 import { useStore } from '@/lib/store';
 import { fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
@@ -180,7 +181,7 @@ export default function InventoryScreen() {
           {viewing?.parsedItems.map((it, i) => (
             <Text key={i} style={styles.viewerLine}>
               {it.matchedFlowerId ? flowerName(it.matchedFlowerId) : it.rawText || 'Unmatched'}, {it.quantity}
-              {it.price != null ? ` at $${it.price.toFixed(2)} per ${it.priceUnit ?? 'stem'}` : ''}
+              {it.price != null ? ` at ${formatUnitPrice(it.price, it.priceUnit)}` : ''}
             </Text>
           ))}
           <Pressable style={styles.sheetCancel} onPress={() => setViewing(null)}>

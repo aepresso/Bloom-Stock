@@ -10,15 +10,9 @@ import { useGroupedList } from '@/components/GroupedList';
 import { flowerName } from '@/data/flowers';
 import type { InventoryRowData } from '@/hooks/useInventory';
 import type { DemandLine } from '@/lib/allocation';
+import { formatLastPrice } from '@/lib/price';
 import { fontSize, numeric, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
-
-function formatDate(iso?: string): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
 
 export function InventoryRow({
   item,
@@ -42,7 +36,10 @@ export function InventoryRow({
   const fullyAllocated = item.availableStock === 0 && item.hasUnmetDemand;
   const usedPct =
     item.totalStock > 0 ? Math.round((item.allocatedStock / item.totalStock) * 100) : 0;
-  const date = formatDate(item.lastReceiptDate);
+  // The note never replaces the price: buying exactly what the orders need is the usual case,
+  // and she should still see what she just paid.
+  const note = !fullyAllocated ? '' : item.totalStock === 0 ? 'None in stock' : 'All spoken for';
+  const lastPrice = formatLastPrice(item);
 
   return (
     <Pressable style={grouped.row} onPress={onToggle} accessibilityState={{ expanded }}>
@@ -67,13 +64,7 @@ export function InventoryRow({
 
       <View style={styles.footLine}>
         <Text style={styles.price}>
-          {fullyAllocated
-            ? item.totalStock === 0
-              ? 'None in stock'
-              : 'All spoken for'
-            : item.lastPrice != null
-              ? `$${item.lastPrice.toFixed(2)} per ${item.lastPriceUnit ?? 'stem'}${date ? `, ${date}` : ''}`
-              : 'No price yet'}
+          {note && lastPrice ? `${note}. ${lastPrice}` : note || lastPrice || 'No price yet'}
         </Text>
         <Pressable onPress={onAdjust} hitSlop={10}>
           <Text style={styles.adjust}>Adjust</Text>
@@ -139,9 +130,10 @@ function createStyles(theme: ThemeTokens) {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
+      gap: spacing.md,
       marginTop: spacing.sm,
     },
-    price: { fontFamily: typography.body, fontSize: fontSize.caption + 1, color: theme.textSecondary },
+    price: { flex: 1, fontFamily: typography.body, fontSize: fontSize.caption + 1, color: theme.textSecondary },
     adjust: { fontFamily: typography.body, fontSize: fontSize.body, fontWeight: '600', color: theme.primary },
     expansion: {
       marginTop: spacing.sm,

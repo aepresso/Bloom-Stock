@@ -7,8 +7,17 @@
 // used first) to switch to the recency-weighted sort (US8). Search always overrides
 // the ranking while the user is typing.
 
-import { useMemo, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Animated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type LayoutRectangle,
+} from 'react-native';
 import Reanimated, { Layout } from 'react-native-reanimated';
 
 import { FLOWERS } from '@/data/flowers';
@@ -24,6 +33,10 @@ type Props = {
   /** flowerIds in recency-rank order (US8). Omit for alphabetical. */
   recencyOrder?: string[];
   flowers?: Flower[];
+  /** Extra content inside an open card, under the quantity. */
+  renderExpanded?: (flowerId: string) => ReactNode;
+  /** A short line under the name on a closed, selected card. */
+  selectedNote?: (flowerId: string) => string | undefined;
 };
 
 export function FlowerPickerGrid({
@@ -31,11 +44,23 @@ export function FlowerPickerGrid({
   onSetQuantity,
   recencyOrder,
   flowers = FLOWERS,
+  renderExpanded,
+  selectedNote,
 }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const viewport = useRef({ top: 0, height: 0 });
+
+  // Extra content makes an open card tall enough to run off the bottom of the list, where
+  // she wouldn't know it's there. Bring the whole card into view.
+  const revealCard = ({ y, height }: LayoutRectangle) => {
+    const { top, height: visibleHeight } = viewport.current;
+    const hidden = y + height + spacing.md - (top + visibleHeight);
+    if (hidden > 0) scrollRef.current?.scrollTo({ y: Math.min(y, top + hidden), animated: true });
+  };
 
   const ranked = useMemo(() => {
     const alpha = [...flowers].sort((a, b) => a.name.localeCompare(b.name));
@@ -64,7 +89,18 @@ export function FlowerPickerGrid({
         onChangeText={setSearch}
         autoCorrect={false}
       />
-      <ScrollView contentContainerStyle={styles.grid} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.grid}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={16}
+        onScroll={(e) => {
+          viewport.current.top = e.nativeEvent.contentOffset.y;
+        }}
+        onLayout={(e) => {
+          viewport.current.height = e.nativeEvent.layout.height;
+        }}
+      >
         <View style={styles.row}>
           {visible.map((item) => {
             const qty = quantities[item.id] ?? 0;
@@ -79,7 +115,11 @@ export function FlowerPickerGrid({
                 expanded={expanded}
                 onToggleExpand={() => setExpandedId(expanded ? null : item.id)}
                 onSetQuantity={(n) => onSetQuantity(item.id, n)}
-              />
+                onOpenLayout={expanded && renderExpanded ? revealCard : undefined}
+                note={selected && !expanded ? selectedNote?.(item.id) : undefined}
+              >
+                {expanded ? renderExpanded?.(item.id) : null}
+              </FlowerCard>
             );
           })}
         </View>
@@ -95,6 +135,9 @@ function FlowerCard({
   expanded,
   onToggleExpand,
   onSetQuantity,
+  onOpenLayout,
+  note,
+  children,
 }: {
   flower: Flower;
   qty: number;
@@ -102,6 +145,9 @@ function FlowerCard({
   expanded: boolean;
   onToggleExpand: () => void;
   onSetQuantity: (n: number) => void;
+  onOpenLayout?: (layout: LayoutRectangle) => void;
+  note?: string;
+  children?: ReactNode;
 }) {
   const theme = useTheme();
   const styles = createStyles(theme);
@@ -132,13 +178,14 @@ function FlowerCard({
   return (
     <Reanimated.View
       layout={Layout.duration(200)}
+      onLayout={(e) => onOpenLayout?.(e.nativeEvent.layout)}
       style={[styles.card, selected && styles.cardSelected, expanded && styles.cardExpanded]}
     >
       <Pressable
         onPress={onToggleExpand}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
-        style={({ pressed }) => [styles.cardHeader, pressed && styles.cardHeaderPressed]}
+        style={({ pressed }) => pressed && styles.cardHeaderPressed}
       >
         <Animated.View style={[styles.cardHeaderInner, { transform: [{ scale }] }]}>
           <Text style={styles.cardName} numberOfLines={2}>
@@ -146,6 +193,7 @@ function FlowerCard({
           </Text>
           {selected && !expanded ? <Text style={styles.cardBadge}>{qty}</Text> : null}
         </Animated.View>
+        {note ? <Text style={styles.cardNote}>{note}</Text> : null}
       </Pressable>
 
       {expanded ? (
@@ -184,6 +232,7 @@ function FlowerCard({
           </Pressable>
         </View>
       ) : null}
+      {children}
     </Reanimated.View>
   );
 }
@@ -227,13 +276,11 @@ function createStyles(theme: ThemeTokens) {
       minWidth: '100%',
     },
     cardSelected: { borderColor: theme.primary, borderWidth: 1.5 },
-    cardHeader: { flexDirection: 'row' },
     cardHeaderPressed: { opacity: 0.85 },
     cardHeaderInner: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
-      flex: 1,
       marginTop: spacing.xs,
       marginLeft: spacing.xs,
     },
@@ -249,6 +296,13 @@ function createStyles(theme: ThemeTokens) {
       fontWeight: '700',
       color: theme.primary,
       marginLeft: spacing.sm,
+    },
+    cardNote: {
+      fontFamily: typography.body,
+      fontSize: fontSize.caption + 1,
+      color: theme.textSecondary,
+      marginTop: spacing.xs,
+      marginLeft: spacing.xs,
     },
     stepper: {
       flexDirection: 'row',

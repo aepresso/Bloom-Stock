@@ -93,11 +93,13 @@ export function PhoneField({
   );
 }
 
-/** Numeric total-price field, shown with a "$" prefix (5.3 Payment section). */
+/** Numeric price field, shown with a "$" prefix. An order's total unless given a label. */
 export function PriceField({
+  label = 'Total price',
   value,
   onChange,
 }: {
+  label?: string;
   value: string;
   onChange: (v: string) => void;
 }) {
@@ -105,7 +107,7 @@ export function PriceField({
   const styles = createStyles(theme);
   return (
     <View style={styles.field}>
-      <FieldLabel>Total price</FieldLabel>
+      <FieldLabel>{label}</FieldLabel>
       <View style={styles.priceRow}>
         <Text style={styles.pricePrefix}>$</Text>
         <TextInput
@@ -113,6 +115,7 @@ export function PriceField({
           placeholderTextColor={theme.textSecondary}
           placeholder="0.00"
           keyboardType="decimal-pad"
+          accessibilityLabel={label}
           value={value}
           onChangeText={onChange}
         />
