@@ -11,6 +11,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { allocate, consumeForArchive } from '@/lib/allocation';
 import { showNotice } from '@/lib/confirm';
+import { applyReceiptLine, linePrice, type ReceiptLine } from '@/lib/receipts';
 import {
   adjustmentsStore,
   inventoryStore,
@@ -24,7 +25,6 @@ import {
   type InventoryItem,
   type Order,
   type ParsedReceiptItem,
-  type PriceUnit,
   type StockingReceipt,
 } from '@/types';
 
@@ -37,12 +37,7 @@ type State = {
 
 type ReceiptInput = {
   imageUri: string;
-  items: {
-    flowerId: string;
-    quantity: number;
-    price?: number;
-    priceUnit?: PriceUnit;
-  }[];
+  items: ReceiptLine[];
 };
 
 type StoreValue = State & {
@@ -182,13 +177,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       let inventory = prev.inventory;
       for (const line of input.items) {
         const existing = ensureItem(inventory, line.flowerId);
-        const updated: InventoryItem = {
-          ...existing,
-          totalStock: existing.totalStock + line.quantity,
-          lastPrice: line.price ?? existing.lastPrice,
-          lastPriceUnit: line.priceUnit ?? existing.lastPriceUnit,
-          lastReceiptDate: line.price != null ? today : existing.lastReceiptDate,
-        };
+        const updated = applyReceiptLine(existing, line, today);
         inventory = inventory.some((i) => i.flowerId === line.flowerId)
           ? inventory.map((i) => (i.flowerId === line.flowerId ? updated : i))
           : [...inventory, updated];
@@ -202,8 +191,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           rawText: '',
           matchedFlowerId: l.flowerId,
           quantity: l.quantity,
-          price: l.price,
-          priceUnit: l.priceUnit,
+          ...linePrice(l),
           confirmed: true,
         })),
         confirmed: true,

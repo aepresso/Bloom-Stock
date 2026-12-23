@@ -3,23 +3,10 @@
 Changes we want but haven't started. When an item is picked up, link its spec or PR here. Remove
 it once it ships.
 
-## Record flower prices by hand
-
-Added 2026-12-23. Not started.
-
-Removing the AI receipt reader also removed the only place to enter what flowers cost. Add an
-optional price for each flower in [stock in](../app/stock-in.tsx), with a stem or bunch choice.
-
-Done when:
-
-- A price can be added, left empty, or corrected before saving.
-- The price shows on the saved receipt and as the flower's last price in
-  [inventory](<../app/(tabs)/inventory.tsx>). The [store](../lib/store.tsx) already accepts both
-  values.
-
 ## Suggest prices from the receipt photo with AI
 
-Added 2026-12-23. Not started. Needs the backend and the hand-entered prices above.
+Added 2026-12-23. Not started. Written up in its [spec](../specs/008-price-suggestions/spec.md). Needs the
+backend. It fills in the price fields from [flower prices by hand](../specs/007-flower-prices/spec.md).
 
 AI reads the prices from a receipt photo and fills in the price fields. The florist checks them
 against the photo and saves.
@@ -41,6 +28,27 @@ Before building it:
 The removed version is described in the
 [old receipt contract](../specs/001-app-overview/contracts/claude-receipt-parsing.md). The
 [receipt archive spec](../specs/004-receipt-archive/spec.md) covers price history.
+
+## Hide flowers with no stock from the Stock tab
+
+Added 2026-12-23. Not started.
+
+Adjusting a flower down to 0 leaves it in the Stock list, showing 0. It should disappear.
+
+It stays because the [store](../lib/store.tsx) keeps a record for every flower ever stocked, and
+[inventory](<../app/(tabs)/inventory.tsx>) lists all of them.
+
+Hide the row, but keep the record. It holds the last price, which stocking in shows as
+"Last time" ([flower prices](../specs/007-flower-prices/spec.md)).
+
+Done when:
+
+- A flower with 0 on hand isn't in the Stock list, whether it got there by an adjustment or a delivered
+  order. If an order still needs it, it shows on the
+  [shopping list](<../app/(tabs)/shopping-list.tsx>) instead.
+- Stocking it in again brings it back, with its last price.
+- When every flower is at 0, the Stock tab shows its empty message.
+- The unused "None in stock" note is removed from [InventoryRow](../components/InventoryRow.tsx).
 
 ## Redo the flower picker interaction
 
@@ -65,6 +73,8 @@ Done when:
 - The interaction follows a pattern from the references, and the choice is written down.
 - It respects the device's Reduce Motion setting.
 - It has been tried on a real iPhone.
+- [Stock in](../app/stock-in.tsx) can still show its price fields in an open card and the price on a
+  closed one.
 
 The picker is shared, so a change affects [new order](../app/order/new.tsx),
 [order detail](../app/order/[id].tsx) and [stock in](../app/stock-in.tsx). The current
