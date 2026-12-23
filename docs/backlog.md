@@ -3,6 +3,45 @@
 Changes we want but haven't started. When an item is picked up, link its spec or PR here. Remove
 it once it ships.
 
+## Record flower prices by hand
+
+Added 2026-12-23. Not started.
+
+Removing the AI receipt reader also removed the only place to enter what flowers cost. Add an
+optional price for each flower in [stock in](../app/stock-in.tsx), with a stem or bunch choice.
+
+Done when:
+
+- A price can be added, left empty, or corrected before saving.
+- The price shows on the saved receipt and as the flower's last price in
+  [inventory](<../app/(tabs)/inventory.tsx>). The [store](../lib/store.tsx) already accepts both
+  values.
+
+## Suggest prices from the receipt photo with AI
+
+Added 2026-12-23. Not started. Needs the backend and the hand-entered prices above.
+
+AI reads the prices from a receipt photo and fills in the price fields. The florist checks them
+against the photo and saves.
+
+Rules:
+
+- AI only suggests prices. It never changes stock, and nothing is saved until she confirms.
+- The AI call runs on the server, so no key ships in the app. See the
+  [architecture](architecture.md) and the [constitution](../.specify/memory/constitution.md).
+- Entering prices by hand still works when the AI is wrong or she is offline.
+
+Before building it:
+
+- Find out what she gets when she buys from the wholesaler. Without itemized prices there is nothing
+  to read.
+- Try it on 10 to 20 real receipts and count how many prices are right. If many need fixing, drop the
+  idea. Keep those photos out of this public repo.
+
+The removed version is described in the
+[old receipt contract](../specs/001-app-overview/contracts/claude-receipt-parsing.md). The
+[receipt archive spec](../specs/004-receipt-archive/spec.md) covers price history.
+
 ## Redo the flower picker interaction
 
 Added 2026-12-23. Not started.
