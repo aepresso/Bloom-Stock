@@ -52,7 +52,9 @@ sets them. Remove each one when Expo catches up.
 manage. It skips Expo, React, React Native, Jest, TypeScript and the other packages whose versions Expo
 sets. Update those together with `npx expo install --fix`, and compare first with
 `npx expo install --check`. ESLint stays on version 9 until Expo's lint setup supports 10. The skip
-rules don't block Dependabot's security updates.
+rules only cover routine updates. Dependabot's separate security updates are turned off in the repository
+settings, so [Trivy](../.github/workflows/trivy.yml) is what reports vulnerable packages, on every PR and
+once a week.
 
 ## Workflow rules
 

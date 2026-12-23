@@ -10,7 +10,7 @@ updates:
         update-types: [minor, patch]
     # Expo sets the versions of these packages, so they are updated together with
     # `npx expo install --fix` instead of one at a time. These rules only skip routine updates.
-    # They don't block Dependabot's security updates.
+    # They would not block Dependabot's security updates, which are a separate repository setting.
     ignore:
       - dependency-name: expo
         update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
