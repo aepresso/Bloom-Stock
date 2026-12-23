@@ -182,7 +182,7 @@ classDiagram
 | OrderLine | changes | Replaces `OrderFlower`. `kind` is `stem` or `addon`; add-on lines use `description` and skip allocation. Costs and prices are stored per line | `OrderFlower` in [types/index.ts](../types/index.ts), allocated by [allocation.ts](../lib/allocation.ts) |
 | InventoryItem | changes | Adds `stemsPerBunch` (turns a bunch price into a stem cost) and `buyLeadDays` (lilies are bought days early) for the shopping list | [useInventory.ts](../hooks/useInventory.ts), [shopping list tab](<../app/(tabs)/shopping-list.tsx>) |
 | StockingReceipt | changes | `imageUri` becomes a Supabase Storage path | [useReceipts.ts](../hooks/useReceipts.ts) |
-| ParsedReceiptItem | exists | Gains an optional per-line `stemsPerBunch` override | [claude.ts](../lib/claude.ts), [ReceiptConfirmSheet](../components/ReceiptConfirmSheet.tsx) |
+| ParsedReceiptItem | exists | Gains an optional per-line `stemsPerBunch` override | [stock-in.tsx](../app/stock-in.tsx), [receipts.ts](../lib/receipts.ts) |
 | IntakeSubmission | planned | The pending inbox for order-form orders. Never touches inventory until accepted (Constitution IV) | none |
 | AiEstimate | planned | Stores the AI's draft next to her final price to measure accuracy | none |
 | Flower | exists | Static catalog, not persisted | [data/flowers.ts](../data/flowers.ts) |

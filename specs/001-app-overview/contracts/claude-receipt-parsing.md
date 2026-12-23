@@ -1,5 +1,9 @@
 # Contract: Receipt Interpretation (Claude API)
 
+> **Removed 2026-12-23.** The app no longer calls an AI model, so nothing implements this contract. It
+> is kept as history. See section 5.4 of the [app spec](../SPEC.md) and the current
+> [stock-in screen](../../../app/stock-in.tsx).
+
 The only external interface this app exposes/consumes (no backend, no public API of its own). Defined here so `lib/claude.ts` has one authoritative request/response shape to implement against and test.
 
 ## Request

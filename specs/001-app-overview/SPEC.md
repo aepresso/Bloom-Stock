@@ -250,6 +250,12 @@ No third "review" step — she can review and fix mistakes later from the Orders
 
 ### 5.4 Stocking Page
 
+> **Changed 2026-12-23:** AI receipt parsing is removed. She takes or uploads a photo of the
+> receipt, adds the flowers she bought by hand, or does both. The photo is kept as a record and only
+> the flowers change stock. A photo saved on its own changes no stock. The Vision, Claude, API key
+> and prompt details below are history. The current behavior is in [stock-in](../../app/stock-in.tsx),
+> and the next step for receipts is the [receipt archive spec](../004-receipt-archive/spec.md).
+
 **Purpose:** Submit a purchase receipt to update global inventory.
 
 **Layout:**

@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SearchBar } from '@/components/SearchBar';
 import { flowerName } from '@/data/flowers';
 import { deriveShoppingList, fulfillmentRatio } from '@/lib/allocation';
+import { receiptItemCount } from '@/lib/receipts';
 import { globalSearch } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { cardElevation, fontSize, numeric, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
@@ -140,10 +141,7 @@ export default function HomeScreen() {
                 >
                   <View style={styles.rowBody}>
                     <Text style={styles.rowName}>Receipt from {formatDue(r.receipt.submittedAt)}</Text>
-                    <Text style={styles.rowMeta}>
-                      {r.receipt.parsedItems.length} item
-                      {r.receipt.parsedItems.length === 1 ? '' : 's'}
-                    </Text>
+                    <Text style={styles.rowMeta}>{receiptItemCount(r.receipt)}</Text>
                   </View>
                 </Pressable>
               );
@@ -161,9 +159,9 @@ export default function HomeScreen() {
             </Pressable>
             <Pressable
               style={[styles.action, styles.actionSecondary]}
-              onPress={() => router.push('/stock-in?action=scan')}
+              onPress={() => router.push('/stock-in?action=camera')}
             >
-              <Text style={styles.actionSecondaryLabel}>Scan receipt</Text>
+              <Text style={styles.actionSecondaryLabel}>Add receipt</Text>
             </Pressable>
           </View>
 
@@ -281,8 +279,7 @@ export default function HomeScreen() {
                     <View style={styles.rowBody}>
                       <Text style={styles.rowName}>Receipt filed</Text>
                       <Text style={styles.rowMeta}>
-                        {formatDue(lastReceipt.submittedAt)}, {lastReceipt.parsedItems.length} item
-                        {lastReceipt.parsedItems.length === 1 ? '' : 's'}
+                        {formatDue(lastReceipt.submittedAt)}, {receiptItemCount(lastReceipt)}
                       </Text>
                     </View>
                   </Pressable>

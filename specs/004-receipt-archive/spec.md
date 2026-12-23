@@ -5,6 +5,11 @@
 **Status**: Draft
 **Input**: "Rescope the scan receipt to be primarily a save file for just archiving and note keeping costs of flower, instead of being the active way to check off the flowers that we purchased."
 
+> **Changed 2026-12-23:** the parsing parts of this draft are dropped, because AI receipt parsing was
+> removed from the app. Receipts are photos kept as records, and any costs are typed by hand. The
+> checklist and price history ideas still stand, and this spec needs a rewrite before it is built.
+> Today's behavior is in the [stock-in screen](../../app/stock-in.tsx).
+
 ## Summary
 
 Today a receipt *is* the stock-in mechanism: `confirmReceipt` (`lib/store.tsx:165-176`) walks the parsed lines and, in one pass, adds `line.quantity` to `totalStock` **and** stamps `lastPrice` / `lastPriceUnit` / `lastReceiptDate`. Quantity and cost are the same write, so getting stock into the app requires getting a photo parsed correctly first.

@@ -4,6 +4,7 @@
 // dissolved). Each row's Adjust link opens the manual-adjust sheet: a signed stem delta plus a
 // required reason appended to the InventoryAdjustment audit log.
 
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -24,6 +25,7 @@ import { flowerName } from '@/data/flowers';
 import { useInventory } from '@/hooks/useInventory';
 import { useReceipts } from '@/hooks/useReceipts';
 import { allocationsForFlower } from '@/lib/allocation';
+import { receiptItemCount } from '@/lib/receipts';
 import { useStore } from '@/lib/store';
 import { fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
@@ -136,13 +138,16 @@ export default function InventoryScreen() {
                 })}
               </Text>
               <Text style={styles.receiptMeta}>
-                {item.parsedItems.length} item{item.parsedItems.length === 1 ? '' : 's'}
-                {': '}
-                {item.parsedItems
-                  .filter((it) => it.matchedFlowerId)
-                  .slice(0, 3)
-                  .map((it) => flowerName(it.matchedFlowerId!))
-                  .join(', ') || 'no matched flowers'}
+                {receiptItemCount(item)}
+                {item.parsedItems.length > 0
+                  ? `: ${
+                      item.parsedItems
+                        .filter((it) => it.matchedFlowerId)
+                        .slice(0, 3)
+                        .map((it) => flowerName(it.matchedFlowerId!))
+                        .join(', ') || 'no matched flowers'
+                    }`
+                  : ''}
                 {item.parsedItems.length > 3 ? '…' : ''}
               </Text>
             </Pressable>
@@ -164,6 +169,14 @@ export default function InventoryScreen() {
           contentContainerStyle={[styles.viewerScroll, { paddingTop: insets.top + spacing.lg }]}
         >
           <Text style={styles.title}>Receipt</Text>
+          {viewing?.imageUri ? (
+            <Image
+              source={{ uri: viewing.imageUri }}
+              style={styles.viewerPhoto}
+              contentFit="contain"
+              accessibilityLabel="Receipt photo"
+            />
+          ) : null}
           {viewing?.parsedItems.map((it, i) => (
             <Text key={i} style={styles.viewerLine}>
               {it.matchedFlowerId ? flowerName(it.matchedFlowerId) : it.rawText || 'Unmatched'}, {it.quantity}
@@ -261,6 +274,7 @@ function createStyles(theme: ThemeTokens) {
       marginTop: 2,
     },
     viewerScroll: { padding: spacing.lg },
+    viewerPhoto: { height: 480, marginVertical: spacing.md },
     viewerLine: {
       fontFamily: typography.body,
       fontSize: fontSize.body,

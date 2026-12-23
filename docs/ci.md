@@ -29,14 +29,14 @@ flowchart LR
 | Workflow | Job | What fails it | Status today |
 |---|---|---|---|
 | [ci.yml](../.github/workflows/ci.yml) | Lint, typecheck, test | Lint errors, type errors, a failing Jest test | ✅ passing locally |
-| [ci.yml](../.github/workflows/ci.yml) | No secrets in client bundle | A secret-named `EXPO_PUBLIC_*` variable, or a key format in the web build ([script](../scripts/check-client-secrets.mjs)) | ❌ fails until the OpenRouter call moves server-side |
+| [ci.yml](../.github/workflows/ci.yml) | No secrets in client bundle | A secret-named `EXPO_PUBLIC_*` variable, or a key format in the web build ([script](../scripts/check-client-secrets.mjs)) | ✅ passes since the AI receipt reader and its key were removed |
 | [docs.yml](../.github/workflows/docs.yml) | Links and diagrams | A relative link to a missing file ([script](../scripts/check-doc-links.mjs)), or a Mermaid diagram that doesn't render | ✅ passing locally |
 | [gitleaks.yml](../.github/workflows/gitleaks.yml) | Gitleaks | A secret anywhere in the git history | Unknown until the first run |
 | [codeql.yml](../.github/workflows/codeql.yml) | CodeQL | Code-scanning alerts, shown in the Security tab | Unknown until the first run |
 | [trivy.yml](../.github/workflows/trivy.yml) | Dependency scan | A HIGH or CRITICAL vulnerability with a fix available | ❌ fails: `npm audit` reports 17 high and 2 critical, mostly fixed by an Expo upgrade |
 
 Make a check **required** in branch protection only once it passes. Start with Lint/typecheck/test,
-Links and diagrams, Gitleaks and CodeQL. Add the client-secret check after the OpenRouter fix and
+Links and diagrams, Gitleaks and CodeQL. Add the client-secret check too, and
 Trivy after the dependency upgrade.
 
 [Dependabot](../.github/dependabot.yml) opens weekly grouped update PRs. Expo, React and React

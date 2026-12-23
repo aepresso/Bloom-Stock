@@ -25,7 +25,7 @@ flowchart LR
 
     subgraph Vercel["Vercel server functions"]
         IntakeFn["Intake endpoint: validate, rate limit"]
-        AiFn["AI functions: receipt parse, order estimate"]
+        AiFn["AI function: order estimate"]
         PushFn["Push sender"]
     end
 
@@ -56,7 +56,7 @@ flowchart LR
     Salesforce <-.-> DB
 
     classDef planned stroke-dasharray: 5 5
-    class Cache,Adapters,Sync,OrderForm,IntakeFn,AiFn,PushFn,Auth,DB,Files,Salesforce planned
+    class Cache,Adapters,Sync,OrderForm,IntakeFn,AiFn,PushFn,Auth,DB,Files,OpenRouter,Salesforce planned
 ```
 
 | Box | Status | Spec / rule | Code |
@@ -68,10 +68,10 @@ flowchart LR
 | Sync engine | planned | Constitution IV (conflict rule required in its spec) | none yet |
 | Order form | planned | Constitution I, IV, VI | none yet |
 | Intake endpoint | planned | Constitution I, IV, VI | none yet |
-| AI functions | planned: today the call runs in the browser | Constitution V, VI; [receipt contract](../specs/001-app-overview/contracts/claude-receipt-parsing.md) | [claude.ts](../lib/claude.ts) (moves server-side) |
+| AI function | planned: AI receipt parsing was [removed](../specs/001-app-overview/contracts/claude-receipt-parsing.md) | Constitution V, VI | none yet |
 | Push sender | planned | Constitution V, VI | none yet |
 | Auth, Postgres, Storage | planned | Constitution II, IV | none yet |
-| OpenRouter | exists | Constitution V | [claude.ts](../lib/claude.ts) |
+| OpenRouter | planned | Constitution V | none yet |
 | Salesforce | planned, optional | Constitution V | none yet |
 
 ## Order intake flow

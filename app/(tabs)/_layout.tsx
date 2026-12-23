@@ -67,7 +67,7 @@ function ThemeToggle({ vertical, styles }: { vertical: boolean; styles: Styles }
 /**
  * Raised center "+" on the iPhone bottom bar (inspired by REFERENCE/ — Cronometer's
  * oversized center tab). Tapping it pops up an animated grid of the two highest-
- * frequency actions (New Order, Scan Receipt) instead of forcing a tab switch first.
+ * frequency actions (New order, Add receipt) instead of forcing a tab switch first.
  */
 function QuickActionFab({ styles }: { styles: Styles }) {
   const [visible, setVisible] = useState(false);
@@ -97,12 +97,12 @@ function QuickActionFab({ styles }: { styles: Styles }) {
       },
     },
     {
-      key: 'scan-receipt',
-      label: 'Scan receipt',
-      detail: 'Photo of a supplier receipt',
+      key: 'add-receipt',
+      label: 'Add receipt',
+      detail: 'Photo and the flowers you bought',
       onPress: () => {
         close();
-        router.push('/stock-in?action=scan');
+        router.push('/stock-in?action=camera');
       },
     },
   ];
