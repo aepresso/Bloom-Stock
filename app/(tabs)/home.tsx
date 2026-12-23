@@ -10,6 +10,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SearchBar } from '@/components/SearchBar';
+import { SettingsButton } from '@/components/SettingsButton';
 import { flowerName } from '@/data/flowers';
 import { deriveShoppingList, fulfillmentRatio } from '@/lib/allocation';
 import { receiptItemCount } from '@/lib/receipts';
@@ -59,7 +60,7 @@ export default function HomeScreen() {
   // The date is the headline: the whole screen answers "what does today need?".
   const today = new Date().toLocaleDateString(undefined, {
     weekday: 'long',
-    month: 'long',
+    month: 'short', // the long form wraps beside the gear on an iPhone
     day: 'numeric',
   });
   const summary = !hydrated
@@ -79,7 +80,10 @@ export default function HomeScreen() {
       contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>{today}</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>{today}</Text>
+        <SettingsButton />
+      </View>
       <Text style={styles.summary}>{summary}</Text>
 
       <View style={styles.searchWrap}>
@@ -310,7 +314,9 @@ function createStyles(theme: ThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.background },
     content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl * 2 },
+    header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
     title: {
+      flex: 1,
       fontFamily: typography.display,
       fontSize: fontSize.header,
       fontWeight: '700',
