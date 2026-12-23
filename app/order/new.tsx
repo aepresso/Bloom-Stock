@@ -20,12 +20,13 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DueDateField, PhotoPicker, PriceField, Segmented, TextField } from '@/components/forms';
+import { DueDateField, PhoneField, PhotoPicker, PriceField, Segmented, TextField } from '@/components/forms';
 import { FlowerPickerGrid } from '@/components/FlowerPickerGrid';
 import { useOrders } from '@/hooks/useOrders';
 import { useRecencyOrder } from '@/hooks/useRecencyOrder';
 import { confirmAction } from '@/lib/confirm';
 import { deleteImage } from '@/lib/images';
+import { formatPhone } from '@/lib/phone';
 import { parsePrice } from '@/lib/price';
 import { draftOrderStore } from '@/lib/storage';
 import { fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
@@ -87,7 +88,7 @@ export default function NewOrderScreen() {
   const applyDraft = (draft: DraftOrder) => {
     setCustomerName(draft.customerName ?? '');
     setInstagramHandle(draft.instagramHandle ?? '');
-    setPhoneNumber(draft.phoneNumber ?? '');
+    setPhoneNumber(formatPhone(draft.phoneNumber ?? ''));
     if (draft.dueDate) setDueDate(draft.dueDate);
     if (draft.deliveryType) setDeliveryType(draft.deliveryType);
     if (draft.paymentStatus) setPaymentStatus(draft.paymentStatus);
@@ -253,13 +254,7 @@ export default function NewOrderScreen() {
               placeholder="@handle"
               autoCapitalize="none"
             />
-            <TextField
-              label="Phone number"
-              value={phoneNumber}
-              onChangeText={setPhoneNumber}
-              placeholder="5551234567"
-              keyboardType="phone-pad"
-            />
+            <PhoneField value={phoneNumber} onChange={setPhoneNumber} />
             <DueDateField value={dueDate} onChange={setDueDate} />
             <Segmented
               label="Fulfillment"

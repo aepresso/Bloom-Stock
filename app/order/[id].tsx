@@ -18,7 +18,7 @@ import {
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DueDateField, PhotoPicker, PriceField, Segmented, TextField } from '@/components/forms';
+import { DueDateField, PhoneField, PhotoPicker, PriceField, Segmented, TextField } from '@/components/forms';
 import { FlowerPickerGrid } from '@/components/FlowerPickerGrid';
 import { OrderCard } from '@/components/OrderCard';
 import { flowerName } from '@/data/flowers';
@@ -26,6 +26,7 @@ import { useOrders } from '@/hooks/useOrders';
 import { useRecencyOrder } from '@/hooks/useRecencyOrder';
 import { confirmAction, showNotice } from '@/lib/confirm';
 import { deleteImage } from '@/lib/images';
+import { formatPhone } from '@/lib/phone';
 import { parsePrice } from '@/lib/price';
 import { fontSize, radius, spacing, typography, type ThemeTokens } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
@@ -92,7 +93,7 @@ function OrderEditor({ order }: { order: Order }) {
 
   const [customerName, setCustomerName] = useState(order.customerName);
   const [instagramHandle, setInstagramHandle] = useState(order.instagramHandle ?? '');
-  const [phoneNumber, setPhoneNumber] = useState(order.phoneNumber ?? '');
+  const [phoneNumber, setPhoneNumber] = useState(formatPhone(order.phoneNumber ?? ''));
   const [dueDate, setDueDate] = useState(order.dueDate);
   const [deliveryType, setDeliveryType] = useState<DeliveryType>(order.deliveryType);
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>(order.paymentStatus);
@@ -212,12 +213,7 @@ function OrderEditor({ order }: { order: Order }) {
           onChangeText={setInstagramHandle}
           autoCapitalize="none"
         />
-        <TextField
-          label="Phone number"
-          value={phoneNumber}
-          onChangeText={setPhoneNumber}
-          keyboardType="phone-pad"
-        />
+        <PhoneField value={phoneNumber} onChange={setPhoneNumber} />
         <DueDateField value={dueDate} onChange={setDueDate} />
         <Segmented
           label="Fulfillment"
