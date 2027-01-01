@@ -33,7 +33,8 @@ mkdirSync(records, { recursive: true });
 const name = branch.replace('/', '-');
 const attemptsFile = join(records, `${name}.attempts`);
 const attempt = (existsSync(attemptsFile) ? Number(readFileSync(attemptsFile, 'utf8')) : 0) + 1;
-if (attempt > MAX_ATTEMPTS) stop(`All ${MAX_ATTEMPTS} attempts used. Stop this task and report it.`);
+if (attempt > MAX_ATTEMPTS)
+  stop(`All ${MAX_ATTEMPTS} attempts used. Stop this task and report it.`);
 writeFileSync(attemptsFile, String(attempt));
 console.log(`Attempt ${attempt} of ${MAX_ATTEMPTS}`);
 
@@ -41,10 +42,13 @@ console.log(`Attempt ${attempt} of ${MAX_ATTEMPTS}`);
 const hash = createHash('sha256').update(readFileSync(checklist)).digest('hex');
 const lockFile = join(records, `${name}.checklist`);
 if (attempt === 1) writeFileSync(lockFile, hash);
-else if (readFileSync(lockFile, 'utf8') !== hash) stop('The checklist changed after the first attempt.');
+else if (readFileSync(lockFile, 'utf8') !== hash)
+  stop('The checklist changed after the first attempt.');
 
 // 2. Is the change small enough to review, and away from protected files?
-const rows = git('diff', '--numstat', '--no-renames', 'origin/main...HEAD').split('\n').filter(Boolean);
+const rows = git('diff', '--numstat', '--no-renames', 'origin/main...HEAD')
+  .split('\n')
+  .filter(Boolean);
 if (rows.length === 0) stop('Nothing has changed compared with main.');
 let app = 0;
 let total = 0;
@@ -62,7 +66,12 @@ if (rows.length > MAX_FILES) problems.push(`${rows.length} files, limit ${MAX_FI
 if (problems.length) stop(`Too much for one review:\n- ${problems.join('\n- ')}`);
 
 // 3. The same checks as CI.
-for (const command of ['npm run typecheck', 'npm run lint', 'npm test -- --ci', 'npm run check:docs']) {
+for (const command of [
+  'npm run typecheck',
+  'npm run lint',
+  'npm test -- --ci',
+  'npm run check:docs',
+]) {
   try {
     execSync(command, { stdio: 'inherit' });
   } catch {
@@ -70,6 +79,11 @@ for (const command of ['npm run typecheck', 'npm run lint', 'npm test -- --ci', 
   }
 }
 
-// 4. Remember exactly which commit passed. The guard only lets that commit be pushed.
-writeFileSync(join(records, `${name}.passed`), git('rev-parse', 'HEAD'));
+// 4. Remember exactly which commit passed, and save its diff for the two reviews.
+const commit = git('rev-parse', 'HEAD');
+writeFileSync(join(records, `${name}.passed`), commit);
+writeFileSync(
+  checklist.replace(/\.md$/, '.diff'),
+  `Commit: ${commit}\n\n${git('diff', 'origin/main...HEAD')}\n`,
+);
 console.log(`Passed: ${app} lines of app code, ${total} in total, ${rows.length} files.`);

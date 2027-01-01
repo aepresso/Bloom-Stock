@@ -31,24 +31,29 @@ is in [limits.mjs](../.claude/overnight/limits.mjs).
 
 ## How it works
 
-Two agents, so nothing approves its own work:
+Each task repeats one loop until it is done:
 
-1. The **lead** writes a checklist before any code exists.
-2. The **coder** builds the change against it.
-3. The lead runs the automatic checks, then judges every item with evidence.
-4. If anything fails, the work goes back to the coder, up to 4 attempts.
-5. Only a commit the lead approved can be pushed. The checklist goes in the pull request.
+| Step | What happens | Who |
+|---|---|---|
+| Goal | Write a checklist of what "done" means, before any code exists | Lead |
+| Reason | Decide the next step from what was last observed | Lead |
+| Done? | Checks, lead and security must all approve the same commit | Lead |
+| Act | Write the code and tests, or fix what failed | Coder |
+| Observe | Run the checks, judge every item, then review security | Lead, then security |
 
-The lead can't edit code, the coder can't edit the checklist, and the checklist locks at the first check.
+If it is done, the lead opens a pull request. After 4 attempts, or if security says a person should decide,
+it stops and reports instead. A new commit cancels earlier approvals. No agent can approve its own work: the
+lead can't edit code, the coder can't edit the checklist, and only security can write its result.
 
 | File | Job |
 |---|---|
 | [limits.mjs](../.claude/overnight/limits.mjs) | The numbers and protected files |
 | [check.mjs](../.claude/overnight/check.mjs) | Counts attempts, locks the checklist, checks size, runs the tests |
-| [guard.mjs](../.claude/overnight/guard.mjs) | Blocks risky actions, and any push that hasn't passed the check and review |
+| [guard.mjs](../.claude/overnight/guard.mjs) | Blocks risky actions, and any push that hasn't passed the check and both reviews |
 | [settings.json](../.claude/settings.json) | Runs the guard before each action |
 | [SKILL.md](../.claude/skills/overnight/SKILL.md) | The lead's instructions |
 | [overnight-coder.md](../.claude/agents/overnight-coder.md) | The coder's instructions |
+| [overnight-security.md](../.claude/agents/overnight-security.md) | The security reviewer's instructions |
 
 The guard only acts when the environment variable `OVERNIGHT_LOOP` is `1`. It matches text, so it catches
 mistakes rather than every possible bypass. The real boundary is that the run has no production

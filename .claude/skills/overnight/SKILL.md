@@ -21,33 +21,55 @@ most work. The queue and limits are in [docs/overnight.md](../../../docs/overnig
 Take tasks from the **Ready** list, top to bottom, until 3 branches are waiting. Skip a task whose branch
 already exists, or one that changes the same files as another waiting branch. Never invent a task.
 
-You are the **lead**: you write the checklist and review the result. The `overnight-coder` subagent writes
-all the code. The guard stops you from editing code, and stops the coder from editing the checklist.
+You are the **lead**. You reason and judge. The `overnight-coder` subagent writes all the code, and the
+`overnight-security` subagent decides whether it is safe. The guard keeps the three roles apart.
 
-1. **Branch.** Run `git switch -c overnight/<task> origin/main`. Always start from `main`.
-2. **Write the checklist** in `.overnight/<task>.md`, before any code exists. Read the task and the code it
-   touches first. If it won't fit the limits, cover only the first slice that is useful by itself.
-   - Each item is one thing that can be proved true or false, with how to prove it. "Works well" is not
-     an item. "A flower with 0 on hand is not in the list, proved by a test" is.
-   - Cover what "done" means, edge cases, what must not change, and the tests to write.
-   - Aim for 5 to 10 items. It is locked at the first check.
-3. **Hand over.** Start `overnight-coder` in the foreground with the task, the checklist path and the
-   limits. Don't tell it how to write the code.
-4. **Check.** Run `node .claude/overnight/check.mjs`. Each run is one of 4 attempts.
-5. **Review.** If the check passes, read the full diff (`git diff origin/main...HEAD`) and judge every item
-   yourself. Don't rely on the coder's summary. Read the tests too: would each one fail if the feature
-   were broken? Write `.overnight/<task>.review.md`, one line per item: `PASS` or `FAIL`, then the
-   evidence (`file:line` or command output). No evidence means `FAIL`.
-6. **Send it back** if the check or any item failed. Continue the same coder with SendMessage (if you
-   can't, start a new one). Give it the failed items, the evidence and what was expected, not the fix.
-   Then go back to step 4 and review every item again, because a fix can break another item.
-7. **Approve** when every item passes. Get the commit with `git rev-parse HEAD` and add the line
-   `Approved: <commit>` to the review file. Never approve to save time.
-8. **Publish.** Run `git push -u origin overnight/<task>` by itself, then open a pull request into `main`
-   using the format below. Never merge.
+### Goal: say what "done" means
 
-After 4 attempts, leave the branch unpushed, report which items still fail, and go to the next task. Do the
-same if the checklist turns out to be wrong.
+Run `git switch -c overnight/<task> origin/main`. Read the task and the code it touches, then write the
+checklist in `.overnight/<task>.md` before any code exists. If the task won't fit the limits, cover only the
+first slice that is useful by itself.
+
+- Each item can be proved true or false, and says how. "Works well" is not an item. "A flower with 0 on
+  hand is not in the list, proved by a test" is.
+- Cover edge cases, what must not change, and the tests to write. Aim for 5 to 10 items.
+- It locks at the first check.
+
+Then repeat this loop.
+
+### 1. Reason: what is the next step?
+
+Look at the goal and what was last observed. Write one line in `.overnight/<task>.log.md`: what is still
+missing, the likely cause, and the next step. If the last step didn't help, change the approach instead of
+repeating it.
+
+### 2. Done?
+
+Done means all three are true **for the same commit**: `check.mjs` passed, you approved every checklist
+item, and security approved.
+
+- **Yes:** run `git push -u origin overnight/<task>` by itself, then open a pull request into `main` using
+  the format below. Never merge.
+- **Stop:** if 4 attempts are used, security answered `Needs owner`, or the checklist is wrong, leave the
+  branch unpushed and report why.
+- **No:** continue.
+
+### 3. Act: one step, by the coder
+
+Start `overnight-coder` in the foreground with the task, the checklist path and the limits. After that,
+continue the same coder with SendMessage (if you can't, start a new one). Give it what failed, the evidence
+and what was expected, not the fix.
+
+### 4. Observe: read what really happened
+
+Don't rely on anyone's summary. Stop observing at the first failure and go back to Reason.
+
+1. Run `node .claude/overnight/check.mjs`. Each run uses one of 4 attempts.
+2. Read `.overnight/<task>.diff` and judge every checklist item, including ones that passed before. Would
+   each test fail if the feature were broken? Write `.overnight/<task>.review.md`, one line per item: `PASS`
+   or `FAIL`, then the evidence. No evidence means `FAIL`. If all pass, add `Approved: <commit>`.
+3. Only then start a new `overnight-security` in the foreground. Give it the task name and nothing else, so
+   it judges the code and not your opinion.
 
 If a task is ambiguous, needs a protected file, or could change saved data, skip it and report why.
 
@@ -61,6 +83,7 @@ Keep it under one page, in plain language.
 - **Try it:** steps to check it by hand in the preview.
 - **Risks:** what could go wrong, and anything not tested.
 - **Checklist:** every item with its evidence, and how many attempts it took.
+- **Security:** the security reviewer's result for each area.
 - **Left out:** remaining slices, if the task was split.
 
 ## Finish
