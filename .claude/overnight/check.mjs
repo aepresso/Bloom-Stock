@@ -1,6 +1,7 @@
 // Run after committing a task: node .claude/overnight/check.mjs
 // Counts the attempt, checks the size limits, then runs the project's own checks.
 import { execFileSync, execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -23,6 +24,9 @@ const branch = git('branch', '--show-current');
 if (!BRANCH.test(branch)) stop(`"${branch}" is not an overnight/<task> branch.`);
 if (git('status', '--porcelain')) stop('Commit everything first. This did not use an attempt.');
 
+const checklist = `.overnight/${branch.replace('overnight/', '')}.md`;
+if (!existsSync(checklist)) stop(`Write ${checklist} first. This did not use an attempt.`);
+
 // 1. Count the attempt. Kept inside .git so it never shows up in a commit.
 const records = git('rev-parse', '--absolute-git-dir') + '/overnight';
 mkdirSync(records, { recursive: true });
@@ -32,6 +36,12 @@ const attempt = (existsSync(attemptsFile) ? Number(readFileSync(attemptsFile, 'u
 if (attempt > MAX_ATTEMPTS) stop(`All ${MAX_ATTEMPTS} attempts used. Stop this task and report it.`);
 writeFileSync(attemptsFile, String(attempt));
 console.log(`Attempt ${attempt} of ${MAX_ATTEMPTS}`);
+
+// The checklist locks at the first attempt, so it can't be loosened to fit the code.
+const hash = createHash('sha256').update(readFileSync(checklist)).digest('hex');
+const lockFile = join(records, `${name}.checklist`);
+if (attempt === 1) writeFileSync(lockFile, hash);
+else if (readFileSync(lockFile, 'utf8') !== hash) stop('The checklist changed after the first attempt.');
 
 // 2. Is the change small enough to review, and away from protected files?
 const rows = git('diff', '--numstat', '--no-renames', 'origin/main...HEAD').split('\n').filter(Boolean);

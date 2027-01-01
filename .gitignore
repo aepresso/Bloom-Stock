@@ -47,3 +47,6 @@ a.out
 
 .vercel
 graphify-out/
+
+# overnight loop checklists and reviews (copied into the pull request)
+.overnight/

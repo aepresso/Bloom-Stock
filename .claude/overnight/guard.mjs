@@ -32,15 +32,24 @@ function checkPush(command) {
   const passedFile = join(git('rev-parse', '--absolute-git-dir'), 'overnight', `${branch.replace('/', '-')}.passed`);
   const passed = existsSync(passedFile) && readFileSync(passedFile, 'utf8');
   if (passed !== git('rev-parse', branch)) block('this commit has not passed check.mjs.');
+  const review = join(root, '.overnight', `${branch.replace('overnight/', '')}.review.md`);
+  const verdict = existsSync(review) ? readFileSync(review, 'utf8') : '';
+  if (!verdict.includes(`Approved: ${passed}`) || /\bFAIL\b/.test(verdict)) {
+    block('the review has not approved this commit with every item passing.');
+  }
   const waiting = git('ls-remote', '--heads', 'origin', 'overnight/*').split('\n').filter(Boolean);
   const alreadyThere = waiting.some((line) => line.endsWith(`refs/heads/${branch}`));
   if (!alreadyThere && waiting.length >= MAX_WAITING) block(`${waiting.length} branches already wait for review.`);
 }
 
 try {
-  const { tool_name: tool, tool_input: input } = JSON.parse(readFileSync(0, 'utf8'));
+  const { tool_name: tool, tool_input: input, agent_id: agentId } = JSON.parse(readFileSync(0, 'utf8'));
+  const isCoder = Boolean(agentId); // only subagents have an agent_id; the lead does not
   if (tool === 'Bash') {
     const command = input.command.trim();
+    if (isCoder && /\.overnight\b|check\.mjs|\bgit push\b|\bgh\b/.test(command)) {
+      block('checking, reviewing and publishing belong to the lead.');
+    }
     if (/^git push\b/.test(command)) checkPush(command);
     else if (RISKY.some((rule) => rule.test(command))) block('this command could have effects outside the branch.');
   } else if (tool.startsWith('mcp__')) {
@@ -49,8 +58,12 @@ try {
       block('connected services are off overnight.');
     }
   } else {
-    const file = relative(root, resolve(root, input.file_path ?? input.notebook_path ?? ''));
-    if (file.startsWith('..') || isProtected(file.replaceAll('\\', '/'))) block(`${file} is protected.`);
+    const path = relative(root, resolve(root, input.file_path ?? input.notebook_path ?? ''));
+    const file = path.replaceAll('\\', '/');
+    if (file.startsWith('..') || isProtected(file)) block(`${file} is protected.`);
+    const isReviewFile = file.startsWith('.overnight/');
+    if (isCoder && isReviewFile) block('the coder cannot change the checklist or the review.');
+    if (!isCoder && !isReviewFile) block('the lead reviews code but does not write it. Send it to overnight-coder.');
   }
 } catch (error) {
   block(`the guard itself failed (${error.message}).`);
