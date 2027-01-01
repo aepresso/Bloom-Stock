@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { backlogProblems, isReady } from './backlog.mjs';
 import {
   BRANCH,
   MAX_APP_LINES,
@@ -24,7 +25,11 @@ const branch = git('branch', '--show-current');
 if (!BRANCH.test(branch)) stop(`"${branch}" is not an overnight/<task> branch.`);
 if (git('status', '--porcelain')) stop('Commit everything first. This did not use an attempt.');
 
-const checklist = `.overnight/${branch.replace('overnight/', '')}.md`;
+const task = branch.replace('overnight/', '');
+const backlogOnMain = git('show', 'origin/main:docs/backlog.md');
+if (!isReady(backlogOnMain, task))
+  stop(`"${task}" is not marked ready in docs/backlog.md on main.`);
+const checklist = `.overnight/${task}.md`;
 if (!existsSync(checklist)) stop(`Write ${checklist} first. This did not use an attempt.`);
 
 // 1. Count the attempt. Kept inside .git so it never shows up in a commit.
@@ -45,7 +50,7 @@ if (attempt === 1) writeFileSync(lockFile, hash);
 else if (readFileSync(lockFile, 'utf8') !== hash)
   stop('The checklist changed after the first attempt.');
 
-// 2. Is the change small enough to review, and away from protected files?
+// 2. Is the change small enough to review, away from protected files, and off the backlog?
 const rows = git('diff', '--numstat', '--no-renames', 'origin/main...HEAD')
   .split('\n')
   .filter(Boolean);
@@ -60,10 +65,11 @@ for (const row of rows) {
   if (!file.startsWith('__tests__/') && !file.endsWith('.md')) app += lines;
   if (isProtected(file)) problems.push(`${file} is protected`);
 }
+problems.push(...backlogProblems(backlogOnMain, git('show', 'HEAD:docs/backlog.md'), task));
 if (app > MAX_APP_LINES) problems.push(`${app} lines of app code, limit ${MAX_APP_LINES}`);
 if (total > MAX_TOTAL_LINES) problems.push(`${total} lines in total, limit ${MAX_TOTAL_LINES}`);
 if (rows.length > MAX_FILES) problems.push(`${rows.length} files, limit ${MAX_FILES}`);
-if (problems.length) stop(`Too much for one review:\n- ${problems.join('\n- ')}`);
+if (problems.length) stop(`Not ready for review:\n- ${problems.join('\n- ')}`);
 
 // 3. The same checks as CI.
 for (const command of [

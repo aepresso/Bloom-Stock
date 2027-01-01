@@ -4,13 +4,13 @@ An unattended Claude Code run that turns approved tasks into small pull requests
 reaches `main` until a person reviews and merges it, because merging deploys the live app
 ([CI/CD](ci.md)).
 
-## Ready
+## Choosing tasks
 
-Only tasks listed here are worked on, top to bottom. The name in code is the branch name.
+The [backlog](backlog.md) is the only list. The loop works on items marked `Overnight: ready`, top to
+bottom. Only a person adds that mark, once the item says what "done" means.
 
-1. `hide-empty-flowers`: [Hide flowers with no stock from the Stock tab](backlog.md#hide-flowers-with-no-stock-from-the-stock-tab)
-
-Add a task only when its backlog entry or spec says what "done" means.
+Each pull request removes its own item from the backlog, so the two land together when you merge. If you
+close the pull request instead, the item stays. The loop can't change any other item.
 
 ## Limits
 
@@ -21,8 +21,8 @@ Add a task only when its backlog entry or spec says what "done" means.
 | All changes per pull request | 600 lines, 10 files | Includes tests and docs |
 | Attempts per task | 4 | Stops it going in circles |
 
-A large task is split into slices that each fit. The next slice waits until the first is merged and you
-add it to the list above.
+A large task is split into slices that each fit. Its backlog item then keeps only the remaining work,
+without the mark, until you mark it ready again.
 
 **Delete the branch after you merge or close its pull request.** That is what frees its place.
 
@@ -48,6 +48,7 @@ lead can't edit code, the coder can't edit the checklist, and only security can 
 | File | Job |
 |---|---|
 | [limits.mjs](../.claude/overnight/limits.mjs) | The numbers and protected files |
+| [backlog.mjs](../.claude/overnight/backlog.mjs) | Checks that the finished item, and nothing else, left the backlog |
 | [check.mjs](../.claude/overnight/check.mjs) | Counts attempts, locks the checklist, checks size, runs the tests |
 | [guard.mjs](../.claude/overnight/guard.mjs) | Blocks risky actions, and any push that hasn't passed the check and both reviews |
 | [settings.json](../.claude/settings.json) | Runs the guard before each action |

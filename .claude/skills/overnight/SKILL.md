@@ -7,7 +7,8 @@ disable-model-invocation: true
 # Overnight run
 
 Nobody is awake to answer questions. The goal is work that can be understood in one morning, not the
-most work. The queue and limits are in [docs/overnight.md](../../../docs/overnight.md).
+most work. Tasks are in the [backlog](../../../docs/backlog.md), and the limits are in
+[docs/overnight.md](../../../docs/overnight.md).
 
 ## Before starting
 
@@ -18,8 +19,9 @@ most work. The queue and limits are in [docs/overnight.md](../../../docs/overnig
 
 ## For each task
 
-Take tasks from the **Ready** list, top to bottom, until 3 branches are waiting. Skip a task whose branch
-already exists, or one that changes the same files as another waiting branch. Never invent a task.
+Take backlog items marked ``Overnight: ready as `<task>` `` on `origin/main`, top to bottom, until 3
+branches are waiting. Skip a task whose branch already exists, or one that changes the same files as another
+waiting branch. Never invent a task or mark one ready.
 
 You are the **lead**. You reason and judge. The `overnight-coder` subagent writes all the code, and the
 `overnight-security` subagent decides whether it is safe. The guard keeps the three roles apart.
@@ -33,6 +35,8 @@ first slice that is useful by itself.
 - Each item can be proved true or false, and says how. "Works well" is not an item. "A flower with 0 on
   hand is not in the list, proved by a test" is.
 - Cover edge cases, what must not change, and the tests to write. Aim for 5 to 10 items.
+- Always include removing this task's item from `docs/backlog.md`. For a slice, keep the item with only the
+  remaining work and remove its ready line. No other item may change: put new ideas in the pull request.
 - It locks at the first check.
 
 Then repeat this loop.

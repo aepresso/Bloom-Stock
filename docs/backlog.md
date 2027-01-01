@@ -3,6 +3,13 @@
 Changes we want but haven't started. When an item is picked up, link its spec or PR here. Remove
 it once it ships.
 
+To let the [overnight loop](overnight.md) build an item, add this line under its heading, with a short name
+for its branch. Only a person adds it, and only when the item says what "done" means:
+
+```markdown
+Overnight: ready as `short-name`
+```
+
 ## Suggest prices from the receipt photo with AI
 
 Added 2026-12-23. Not started. Written up in its [spec](../specs/008-price-suggestions/spec.md). Needs the
@@ -30,6 +37,8 @@ The removed version is described in the
 [receipt archive spec](../specs/004-receipt-archive/spec.md) covers price history.
 
 ## Hide flowers with no stock from the Stock tab
+
+Overnight: ready as `hide-empty-flowers`
 
 Added 2026-12-23. Not started.
 
