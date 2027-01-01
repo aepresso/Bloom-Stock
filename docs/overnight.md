@@ -12,6 +12,10 @@ bottom. Only a person adds that mark, once the item says what "done" means.
 Each pull request removes its own item from the backlog, so the two land together when you merge. If you
 close the pull request instead, the item stays. The loop can't change any other item.
 
+Each short name is used once. After you close a pull request, the loop won't build that item again until you
+mark it with a new name. A task that failed without a pull request is tried again on the next run, unless you
+remove its mark.
+
 ## Limits
 
 | Limit | Value | Why |
@@ -22,7 +26,7 @@ close the pull request instead, the item stays. The loop can't change any other 
 | Attempts per task | 4 | Stops it going in circles |
 
 A large task is split into slices that each fit. Its backlog item then keeps only the remaining work,
-without the mark, until you mark it ready again.
+without the mark, until you mark it ready again with a new name.
 
 **Delete the branch after you merge or close its pull request.** That is what frees its place.
 
@@ -56,6 +60,7 @@ lead can't edit code, the coder can't edit the checklist, and only security can 
 | [overnight-coder.md](../.claude/agents/overnight-coder.md) | The coder's instructions |
 | [overnight-security.md](../.claude/agents/overnight-security.md) | The security reviewer's instructions |
 
-The guard only acts when the environment variable `OVERNIGHT_LOOP` is `1`. It matches text, so it catches
-mistakes rather than every possible bypass. The real boundary is that the run has no production
+The guard only acts when the environment variable `OVERNIGHT_LOOP` is `1`. The lead can only run a
+short list of commands. The coder's commands are matched as text, which catches mistakes rather than every
+possible bypass, so `check.mjs` also rejects any commit that changes a protected file. The real boundary is that the run has no production
 credentials, and that `main` is protected on GitHub.

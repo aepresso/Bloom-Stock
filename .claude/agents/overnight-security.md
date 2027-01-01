@@ -17,7 +17,8 @@ You are given a task name. Read `.overnight/<task>.diff`, then any code it touch
 - **Weakened safety:** removed checks or confirmations, tests deleted or made looser, hidden failures.
 
 Write `.overnight/<task>.security.md`, one line per area: `PASS` or `FAIL`, then evidence (`file:line`) and,
-for a failure, how it could hurt a user. If you couldn't check something, that is a `FAIL`. End with one line:
+for a failure, how it could hurt a user. If you couldn't check something, that is a `FAIL`. Don't use
+that word otherwise, because it blocks the push. End with one line:
 
 - `Approved: <commit>` if every area passes. Copy the commit from the first line of the diff.
 - `Fixable` if the coder can remove the risk.

@@ -18,11 +18,27 @@ const block = (reason) => {
 const root = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 
+// The lead judges code but never writes it, so it gets a short list instead of a block list.
+const LEAD = [
+  /^(cat|head|tail|ls|grep|rg|wc) /,
+  /^git (status|log|diff|show|rev-parse|ls-remote|fetch origin main|branch --show-current)\b(?!.*--output)/,
+  /^git switch (-c )?overnight\/[a-z0-9-]+( origin\/main)?$/,
+  /^node (-v|-p process\.env\.OVERNIGHT_LOOP|\.claude\/overnight\/check\.mjs)$/,
+  /^npm (ci|test -- --ci|run (typecheck|lint|check:docs))$/,
+  /^npx jest [\w./ -]+$/,
+  /^rm \.overnight\/[\w-]+\.test\.tsx?$/, // its own throwaway experiments
+  /^gh pr (create|list|view|checks)\b/,
+  /^gh api ["']?repos\/[\w.-]+\/[\w.-]+\/pulls(\?[\w=&:/.-]*)?["']?( -f| -F|$)/,
+];
+// One plain command: nothing chained, redirected or substituted.
+const isPlain = (command) =>
+  !/[`\n]|\$\(/.test(command) && !/[;&|<>]/.test(command.replace(/"[^"]*"|'[^']*'/g, ''));
+const onlyReads = (command) => isPlain(command) && LEAD[0].test(command);
+
 const RISKY = [
-  /\bgit\b.*\b(push|clean|update-ref|config|(?<!-)remote)\b/i,
+  // The git subcommand itself, so a file or message that mentions "config" is fine.
+  /\bgit(\s+(-[cC]\s+("[^"]*"|'[^']*'|\S+)|--?[\w-]+(=\S+)?))*\s+(push|clean|update-ref|config|remote)\b/i,
   /\bgit\b.*(reset.*--hard|branch.* -D)/,
-  // Opening a pull request needs the REST form in cloud sessions. Merging uses a different path.
-  /\bgh\b(?! pr (create|list|view|checks)\b| api repos\/[\w.-]+\/[\w.-]+\/pulls -)/,
   /\brm +-\w*[rf]/,
   /\b(sudo|curl|wget|vercel|eas|supabase|psql)\b/,
   /\bnpm +(publish|install|i|add|update)\b/,
@@ -65,13 +81,17 @@ try {
   if (tool === 'Bash') {
     const command = input.command.trim();
     if (role === 'security') block('the security reviewer only reads.');
-    if (/\.security\.md/.test(command)) block('only the security reviewer touches its result.');
-    if (role === 'coder' && /\.overnight\b|check\.mjs|\bgit push\b|\bgh\b/.test(command)) {
-      block('checking, reviewing and publishing belong to the lead.');
+    if (role === 'lead') {
+      if (/^git push\b/.test(command)) checkPush(command);
+      else if (!isPlain(command) || !LEAD.some((rule) => rule.test(command)))
+        block('the lead may only run the single commands listed in guard.mjs.');
+    } else {
+      const withoutMessage = command.replace(/ (-m|--message)[ =]("[^"`$]*"|'[^']*')/g, '');
+      if (/\.overnight\b|check\.mjs|\bgh\b/.test(withoutMessage) && !onlyReads(command))
+        block('checking, reviewing and publishing belong to the lead.');
+      if (RISKY.some((rule) => rule.test(withoutMessage)))
+        block('this command could have effects outside the branch.');
     }
-    if (/^git push\b/.test(command)) checkPush(command);
-    else if (RISKY.some((rule) => rule.test(command)))
-      block('this command could have effects outside the branch.');
   } else if (tool.startsWith('mcp__')) {
     // Connected services: read GitHub and open a pull request, nothing else.
     if (!/^mcp__github__(get_|list_|search_|pull_request_read$|create_pull_request$)/.test(tool)) {
