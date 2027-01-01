@@ -2,7 +2,7 @@
 // Counts the attempt, checks the size limits, then runs the project's own checks.
 import { execFileSync, execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { backlogProblems, isReady } from './backlog.mjs';
@@ -33,6 +33,10 @@ if (!isReady(backlogOnMain, task))
   stop(`"${task}" is not marked ready in docs/backlog.md on main.`);
 const checklist = `.overnight/${task}.md`;
 if (!existsSync(checklist)) stop(`Write ${checklist} first. This did not use an attempt.`);
+// Jest would run these too, and a test against a broken copy is meant to fail.
+const experiments = readdirSync('.overnight').filter((file) => /\.tsx?$/.test(file));
+if (experiments.length)
+  stop(`Delete ${experiments.join(', ')} from .overnight first. This did not use an attempt.`);
 
 // 1. Count the attempt. Kept inside .git so it never shows up in a commit.
 const records = git('rev-parse', '--absolute-git-dir') + '/overnight';

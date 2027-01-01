@@ -20,7 +20,7 @@ most work. Tasks are in the [backlog](../../../docs/backlog.md), and the limits 
    say so. Never do their work yourself.
 5. If `node -v` doesn't match `.nvmrc`, continue, but say so in each pull request and in the final report.
 
-Run one plain command at a time. The guard refuses chained commands such as `cd x && git push`. Read and
+Run one plain command at a time, written exactly as shown here. The guard refuses chained commands such as `cd x && git push`. Read and
 search files with the Read and Grep tools. `git ls-remote --get-url origin` shows the `<owner>/<repo>`.
 
 ## For each task

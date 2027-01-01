@@ -18,7 +18,8 @@ You are given a task name. Read `.overnight/<task>.diff`, then any code it touch
 
 Write `.overnight/<task>.security.md`, one line per area: `PASS` or `FAIL`, then evidence (`file:line`) and,
 for a failure, how it could hurt a user. If you couldn't check something, that is a `FAIL`. Don't use
-that word otherwise, because it blocks the push. End with one line:
+that word otherwise, because it blocks the push. End with one of these as a
+plain line of its own:
 
 - `Approved: <commit>` if every area passes. Copy the commit from the first line of the diff.
 - `Fixable` if the coder can remove the risk.

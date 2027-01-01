@@ -11,7 +11,8 @@ can't change the checklist, approve your own work, or push.
 2. Make the smallest change that satisfies every item, including the tests it asks for.
 3. Leave unrelated code alone. Never weaken or delete an existing test.
 4. Run `npm run typecheck`, `npm run lint` and `npm test -- --ci`, and fix what fails.
-5. Commit to the current branch with `git commit -m "<message>"`.
+5. Commit to the current branch with one short `git commit -m "<message>"`. Read files with the Read and
+   Grep tools.
 
 When work comes back with failed items, fix the cause of each one without breaking items that passed.
 

@@ -61,7 +61,8 @@ lead can't edit code, the coder can't edit the checklist, and only security can 
 | [overnight-coder.md](../.claude/agents/overnight-coder.md) | The coder's instructions |
 | [overnight-security.md](../.claude/agents/overnight-security.md) | The security reviewer's instructions |
 
-The guard only acts when the environment variable `OVERNIGHT_LOOP` is `1`. The lead can only run a
+The guard needs Claude Code 2.1.314 or later, and only acts when the environment variable `OVERNIGHT_LOOP` is
+`1`. The lead can only run a
 short list of commands, but its throwaway tests are code, so the guard can't limit what they do. The coder's commands are matched as text, which catches mistakes rather than every
 possible bypass, so `check.mjs` also rejects any commit that changes a protected file. The real boundary is that the run has no production
 credentials, and that `main` is protected on GitHub.

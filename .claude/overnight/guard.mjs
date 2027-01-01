@@ -43,15 +43,15 @@ const LEAD = [
 ];
 // One plain command: nothing chained, redirected, escaped or substituted.
 const isPlain = (command) =>
-  !/[`\\\n]|\$\(/.test(command) && !/[;&|<>]/.test(command.replace(/"[^"]*"|'[^']*'/g, ''));
+  !/[`\\\n]|\$[({]/.test(command) && !/[;&|<>]/.test(command.replace(/"[^"]*"|'[^']*'/g, ''));
 const onlyReads = (command) => isPlain(command) && /^(cat|head|tail|ls|grep|wc) /.test(command);
 
-// For the coder. Words count only where a command starts, so "unset price" in a message is fine.
-const START = String.raw`(^|[;&|(]\s*)(\w+=\S+\s+)*(npx\s+)?`;
+// For the coder. Words count only where a command starts, so a message or file that mentions one is fine.
+const START = String.raw`(^|[;&|(]\s*)(\w+=\S+\s+)*((npx|npm exec|env|timeout \S+)\s+(-\S+\s+)*)?`;
 const RISKY = [
   /\bgit(\s+(-[cC]\s+("[^"]*"|'[^']*'|\S+)|--?[\w-]+(=\S+)?))*\s+(push|send-pack|clean|update-ref|config|remote)\b/i,
   /\bgit\b.*(reset.*--hard|branch.* -D)/,
-  new RegExp(`${START}(sudo|curl|wget|vercel|eas|supabase|psql|unset|claude|yarn|pnpm)\\b`, 'm'),
+  new RegExp(`${START}(sudo|curl|wget|vercel|eas|supabase|psql|claude|yarn|pnpm)\\b`, 'm'),
   /\bnpm +(publish|install|i|add|update|uninstall|remove|audit fix)\b|\bexpo install\b/,
   /\brm +-\w*[rf]/,
   /OVERNIGHT_LOOP=/,
@@ -71,8 +71,10 @@ function checkPush(command) {
   for (const kind of ['review', 'security']) {
     const file = join(root, '.overnight', `${branch.replace('overnight/', '')}.${kind}.md`);
     const verdict = existsSync(file) ? readFileSync(file, 'utf8') : '';
-    const approved = verdict.split('\n').some((line) => line.trim() === `Approved: ${passed}`);
-    if (!approved || /\bFAIL(ED)?\b/.test(verdict)) {
+    // Accept the line as a bullet or in bold, but not "Not Approved".
+    const lines = verdict.split('\n').map((line) => line.replace(/[*`]|^\s*-\s/g, '').trim());
+    const approved = lines.includes(`Approved: ${passed}`);
+    if (!approved || /\bFAIL(ED)?\b|^\W*Needs owner/m.test(verdict)) {
       block(`the ${kind} step has not approved this commit.`);
     }
   }
