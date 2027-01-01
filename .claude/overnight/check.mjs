@@ -15,7 +15,9 @@ import {
   isProtected,
 } from './limits.mjs';
 
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+// quotePath off, so a protected file with an accented name is still recognised.
+const git = (...args) =>
+  execFileSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8' }).trim();
 const stop = (message) => {
   console.error(message);
   process.exit(1);

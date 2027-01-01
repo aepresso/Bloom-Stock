@@ -7,13 +7,17 @@ export const MAX_FILES = 10;
 
 export const BRANCH = /^overnight\/[a-z0-9-]+$/;
 
-// Changing these can affect saved data, deployment, or the limits themselves.
+// Changing these can affect saved data, deployment, the checks, or the limits themselves.
+// Names are compared in lowercase, because a Mac treats both spellings as the same file.
 export const PROTECTED = [
-  /^lib\/(storage|store)\.tsx?$/,
+  /^lib\/(storage|store|images)\.tsx?$/,
+  /^__tests__\/storage-migration\.test\.ts$/,
   /^types\//,
-  /^(\.github|\.claude|\.specify|vendor|scripts)\//,
-  /^(package(-lock)?|vercel|eas)\.json$/,
-  /^(app\.config\.ts|CLAUDE\.md|docs\/overnight\.md)$/,
+  /^(\.git|\.github|\.claude|\.specify|vendor|scripts|node_modules|supabase)\//,
+  /^(package(-lock)?|eas|tsconfig)\.json$/,
+  /^(vercel|eslint\.config|babel\.config|metro\.config|jest\.(setup|config))\.\w+$/,
+  /^\.(gitignore|gitattributes|npmrc|nvmrc)$/,
+  /^(app\.config\.ts|claude\.md|docs\/overnight\.md)$/,
   /(^|\/)\.env/,
 ];
-export const isProtected = (file) => PROTECTED.some((rule) => rule.test(file));
+export const isProtected = (file) => PROTECTED.some((rule) => rule.test(file.toLowerCase()));

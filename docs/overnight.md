@@ -13,8 +13,8 @@ Each pull request removes its own item from the backlog, so the two land togethe
 close the pull request instead, the item stays. The loop can't change any other item.
 
 Each short name is used once. After you close a pull request, the loop won't build that item again until you
-mark it with a new name. A task that failed without a pull request is tried again on the next run, unless you
-remove its mark.
+mark it with a new name. A task that failed without a pull request is tried again on the next run from a
+fresh clone, unless you remove its mark.
 
 ## Limits
 
@@ -30,7 +30,8 @@ without the mark, until you mark it ready again with a new name.
 
 **Delete the branch after you merge or close its pull request.** That is what frees its place.
 
-It can't change saved data code, types, dependencies, deployment settings or these limits. The full list
+It can't change saved data or photo code, types, dependencies, deployment settings, the settings of the
+checks, or these limits. The full list
 is in [limits.mjs](../.claude/overnight/limits.mjs).
 
 ## How it works
@@ -61,6 +62,6 @@ lead can't edit code, the coder can't edit the checklist, and only security can 
 | [overnight-security.md](../.claude/agents/overnight-security.md) | The security reviewer's instructions |
 
 The guard only acts when the environment variable `OVERNIGHT_LOOP` is `1`. The lead can only run a
-short list of commands. The coder's commands are matched as text, which catches mistakes rather than every
+short list of commands, but its throwaway tests are code, so the guard can't limit what they do. The coder's commands are matched as text, which catches mistakes rather than every
 possible bypass, so `check.mjs` also rejects any commit that changes a protected file. The real boundary is that the run has no production
 credentials, and that `main` is protected on GitHub.
