@@ -21,7 +21,8 @@ const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8'
 const RISKY = [
   /\bgit\b.*\b(push|clean|update-ref|config|(?<!-)remote)\b/i,
   /\bgit\b.*(reset.*--hard|branch.* -D)/,
-  /\bgh\b(?! pr (create|list|view|checks)\b)/,
+  // Opening a pull request needs the REST form in cloud sessions. Merging uses a different path.
+  /\bgh\b(?! pr (create|list|view|checks)\b| api repos\/[\w.-]+\/[\w.-]+\/pulls -)/,
   /\brm +-\w*[rf]/,
   /\b(sudo|curl|wget|vercel|eas|supabase|psql)\b/,
   /\bnpm +(publish|install|i|add|update)\b/,

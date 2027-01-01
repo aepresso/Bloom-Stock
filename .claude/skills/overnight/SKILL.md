@@ -52,8 +52,11 @@ repeating it.
 Done means all three are true **for the same commit**: `check.mjs` passed, you approved every checklist
 item, and security approved.
 
-- **Yes:** run `git push -u origin overnight/<task>` by itself, then open a pull request into `main` using
-  the format below. Never merge.
+- **Yes:** run `git push -u origin overnight/<task>` by itself. Write the pull request in
+  `.overnight/<task>.pr.md` using the format below, then open it into `main`. Never merge.
+  - On a computer: `gh pr create --base main --title "<title>" --body-file .overnight/<task>.pr.md`
+  - In a cloud session, where that fails: `gh api repos/<owner>/<repo>/pulls -f title="<title>" -f
+    head=overnight/<task> -f base=main -F body=@.overnight/<task>.pr.md`, on one line
 - **Stop:** if 4 attempts are used, security answered `Needs owner`, or the checklist is wrong, leave the
   branch unpushed and report why.
 - **No:** continue.
