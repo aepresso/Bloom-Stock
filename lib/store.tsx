@@ -74,7 +74,13 @@ function reconcile(next: State): State {
   return { ...next, orders, inventory };
 }
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
+type StoreProviderProps = {
+  children: React.ReactNode;
+  /** Called if saved data can't be read. Nothing is saved after that, so it stays as it was. */
+  onLoadFailed: () => void;
+};
+
+export function StoreProvider({ children, onLoadFailed }: StoreProviderProps) {
   const [state, setState] = useState<State>(EMPTY);
   const [hydrated, setHydrated] = useState(false);
   // Remember the last-persisted slices so the effect only writes what changed.
@@ -84,22 +90,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [orders, inventory, receipts, adjustments] = await Promise.all([
-        ordersStore.get(),
-        inventoryStore.get(),
-        receiptsStore.get(),
-        adjustmentsStore.get(),
-      ]);
-      if (cancelled) return;
-      const loaded: State = { orders, inventory, receipts, adjustments };
-      persisted.current = loaded;
-      setState(loaded);
-      setHydrated(true);
+      try {
+        const [orders, inventory, receipts, adjustments] = await Promise.all([
+          ordersStore.get(),
+          inventoryStore.get(),
+          receiptsStore.get(),
+          adjustmentsStore.get(),
+        ]);
+        if (cancelled) return;
+        const loaded: State = { orders, inventory, receipts, adjustments };
+        persisted.current = loaded;
+        setState(loaded);
+        setHydrated(true);
+      } catch {
+        // Stays un-hydrated, and nothing is saved until hydrated.
+        if (!cancelled) onLoadFailed();
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [onLoadFailed]);
 
   // Persist whichever slices changed identity since the last write.
   useEffect(() => {

@@ -3,8 +3,9 @@
 // so the key strings and (de)serialization live in exactly one place.
 //
 // Constitution Principle I: the AsyncStorage boundary is untyped/external, so reads
-// are defensive — a parse failure or shape surprise yields the provided fallback
-// rather than throwing into UI code.
+// are defensive. Small preferences fall back when they can't be read. The user's own
+// records never do: they are the only copy, and the next save would replace them with
+// the fallback, so those reads throw instead.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -30,7 +31,10 @@ export const STORAGE_KEYS = {
 /** Bump whenever a persisted shape changes; add a matching entry to MIGRATIONS. */
 export const CURRENT_SCHEMA_VERSION = 1;
 
-/** Typed read. Returns `fallback` on missing key, parse failure, or any error. */
+/**
+ * Typed read. Returns `fallback` on missing key, parse failure, or any error, so only use
+ * it for values that are fine to lose. Use `getList` for the user's records.
+ */
 export async function getItem<T>(key: string, fallback: T): Promise<T> {
   try {
     const raw = await AsyncStorage.getItem(key);
@@ -40,6 +44,15 @@ export async function getItem<T>(key: string, fallback: T): Promise<T> {
     // Corrupt/legacy value — don't crash the app over a bad cache entry.
     return fallback;
   }
+}
+
+/** Read a saved list. Empty only if nothing was ever saved; throws if it can't be read. */
+async function getList<T>(key: string): Promise<T[]> {
+  const raw = await AsyncStorage.getItem(key);
+  if (raw == null) return [];
+  const value: unknown = JSON.parse(raw);
+  if (!Array.isArray(value)) throw new Error(`${key} is not a list`);
+  return value as T[];
 }
 
 /** Typed write. */
@@ -55,22 +68,22 @@ export async function removeItem(key: string): Promise<void> {
 // Typed convenience accessors for each domain collection. ----------------------
 
 export const ordersStore = {
-  get: () => getItem<Order[]>(STORAGE_KEYS.orders, []),
+  get: () => getList<Order>(STORAGE_KEYS.orders),
   set: (orders: Order[]) => setItem(STORAGE_KEYS.orders, orders),
 };
 
 export const inventoryStore = {
-  get: () => getItem<InventoryItem[]>(STORAGE_KEYS.inventory, []),
+  get: () => getList<InventoryItem>(STORAGE_KEYS.inventory),
   set: (items: InventoryItem[]) => setItem(STORAGE_KEYS.inventory, items),
 };
 
 export const receiptsStore = {
-  get: () => getItem<StockingReceipt[]>(STORAGE_KEYS.receipts, []),
+  get: () => getList<StockingReceipt>(STORAGE_KEYS.receipts),
   set: (receipts: StockingReceipt[]) => setItem(STORAGE_KEYS.receipts, receipts),
 };
 
 export const adjustmentsStore = {
-  get: () => getItem<InventoryAdjustment[]>(STORAGE_KEYS.adjustments, []),
+  get: () => getList<InventoryAdjustment>(STORAGE_KEYS.adjustments),
   set: (adjustments: InventoryAdjustment[]) =>
     setItem(STORAGE_KEYS.adjustments, adjustments),
 };
@@ -107,16 +120,20 @@ const MIGRATIONS: Migration[] = [
 
 /**
  * Run any pending migrations and persist the new schema version. Idempotent:
- * calling it when already current is a no-op. Returns the version landed on.
+ * calling it when already current is a no-op. Returns the version landed on. Throws if the
+ * saved version can't be read: assuming a first launch would skip migrations old data needs.
  */
 export async function runMigrations(): Promise<number> {
-  const stored = await getItem<number | null>(STORAGE_KEYS.schemaVersion, null);
+  const raw = await AsyncStorage.getItem(STORAGE_KEYS.schemaVersion);
 
   // First launch: nothing to migrate, just stamp the current version.
-  if (stored == null) {
+  if (raw == null) {
     await setItem(STORAGE_KEYS.schemaVersion, CURRENT_SCHEMA_VERSION);
     return CURRENT_SCHEMA_VERSION;
   }
+
+  const stored: unknown = JSON.parse(raw);
+  if (typeof stored !== 'number') throw new Error('The saved schema version is not a number');
 
   let version = stored;
   while (version < CURRENT_SCHEMA_VERSION) {

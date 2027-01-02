@@ -394,6 +394,8 @@ Keys:
 
 Migration strategy: store a `bloomstock:schema_version` key. Increment when data shape changes.
 
+If orders, inventory, receipts, adjustments or the schema version can't be read, the app doesn't start empty. It shows [LoadFailed](../../components/LoadFailed.tsx) with a "Try again" button and saves nothing, because the next save would replace the user's only copy. [storage.ts](../../lib/storage.ts) reports the failure, and [_layout.tsx](../../app/_layout.tsx) stops the app.
+
 ---
 
 ## 8. Design Direction
