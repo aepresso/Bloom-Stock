@@ -4,7 +4,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import TestRenderer, { act } from 'react-test-renderer';
 
-import { STORAGE_KEYS, runMigrations } from '@/lib/storage';
+import { CURRENT_SCHEMA_VERSION, STORAGE_KEYS, runMigrations } from '@/lib/storage';
 import { StoreProvider, useStore } from '@/lib/store';
 
 const COLLECTIONS = ['orders', 'inventory', 'receipts', 'adjustments'] as const;
@@ -101,6 +101,24 @@ describe.each(COLLECTIONS)('when saved %s are unreadable', (name) => {
   });
 });
 
+it('opens saved records and keeps them when something is added', async () => {
+  await openApp();
+  await changeEverything();
+  await act(async () => renderer!.unmount());
+
+  await openApp();
+  expect(store.orders.map((o) => o.customerName)).toEqual(['New']);
+  await changeEverything();
+
+  expect(onLoadFailed).not.toHaveBeenCalled();
+  const saved = async (name: (typeof COLLECTIONS)[number]) =>
+    JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS[name]))!);
+  expect(await saved('orders')).toHaveLength(2);
+  expect(await saved('receipts')).toHaveLength(2);
+  expect(await saved('adjustments')).toHaveLength(2);
+  expect(await saved('inventory')).toMatchObject([{ flowerId: 'rose', totalStock: 8 }]);
+});
+
 it('still starts empty and saves normally on a first launch', async () => {
   await openApp();
   await changeEverything();
@@ -116,6 +134,11 @@ describe('an unreadable schema version', () => {
     await AsyncStorage.setItem(STORAGE_KEYS.schemaVersion, saved);
     await expect(runMigrations()).rejects.toThrow();
     expect(await AsyncStorage.getItem(STORAGE_KEYS.schemaVersion)).toBe(saved);
+  });
+
+  it('still opens when a first launch has no room to save it', async () => {
+    jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('storage is full'));
+    await expect(runMigrations()).resolves.toBe(CURRENT_SCHEMA_VERSION);
   });
 
   it('stops when the device fails to read it', async () => {

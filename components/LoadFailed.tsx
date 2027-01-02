@@ -11,14 +11,15 @@ export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <View style={styles.screen}>
       <Text style={styles.title} accessibilityRole="header">
-        Couldn&apos;t open your saved data
+        Couldn&apos;t open saved data
       </Text>
       <Text style={styles.message}>
-        Nothing was changed or deleted. Try again, or close the app and open it again.
+        BloomStock can&apos;t read what&apos;s saved on this device. It won&apos;t save anything until
+        it can, so nothing gets overwritten. Try again, or close the app and open it again.
       </Text>
       <Text style={styles.message}>
-        Don&apos;t clear the app&apos;s data or your browsing data. That would erase your orders and
-        stock.
+        Don&apos;t clear the app&apos;s data or your browsing data. That would erase any orders and
+        stock saved here.
       </Text>
       <Pressable style={styles.button} onPress={onRetry} accessibilityRole="button">
         <Text style={styles.buttonText}>Try again</Text>

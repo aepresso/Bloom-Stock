@@ -127,8 +127,9 @@ export async function runMigrations(): Promise<number> {
   const raw = await AsyncStorage.getItem(STORAGE_KEYS.schemaVersion);
 
   // First launch: nothing to migrate, just stamp the current version.
+  // Storage that refuses the write shouldn't keep the app closed: the next launch tries again.
   if (raw == null) {
-    await setItem(STORAGE_KEYS.schemaVersion, CURRENT_SCHEMA_VERSION);
+    await setItem(STORAGE_KEYS.schemaVersion, CURRENT_SCHEMA_VERSION).catch(() => {});
     return CURRENT_SCHEMA_VERSION;
   }
 
