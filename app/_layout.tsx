@@ -4,12 +4,13 @@
 
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SystemUI from 'expo-system-ui';
 
+import { LoadFailed } from '@/components/LoadFailed';
 import { runMigrations } from '@/lib/storage';
 import { StoreProvider } from '@/lib/store';
 import { typography } from '@/lib/theme';
@@ -31,7 +32,9 @@ function LoadingScreen() {
   );
 }
 
-function ThemedApp({ migrated }: { migrated: boolean }) {
+type Launch = 'loading' | 'ready' | 'failed';
+
+function ThemedApp() {
   const theme = useTheme();
   const { resolvedMode } = useThemeMode();
 
@@ -39,10 +42,23 @@ function ThemedApp({ migrated }: { migrated: boolean }) {
     void SystemUI.setBackgroundColorAsync(theme.background);
   }, [theme.background]);
 
-  if (!migrated) return <LoadingScreen />;
+  // Saved data is only opened once migrated. If either step fails, the app stops here, and
+  // trying again repeats both.
+  const [launch, setLaunch] = useState<Launch>('loading');
+  useEffect(() => {
+    if (launch !== 'loading') return;
+    runMigrations().then(
+      () => setLaunch('ready'),
+      () => setLaunch('failed')
+    );
+  }, [launch]);
+  const onLoadFailed = useCallback(() => setLaunch('failed'), []);
+
+  if (launch === 'loading') return <LoadingScreen />;
+  if (launch === 'failed') return <LoadFailed onRetry={() => setLaunch('loading')} />;
 
   return (
-    <StoreProvider>
+    <StoreProvider onLoadFailed={onLoadFailed}>
       <StatusBar style={resolvedMode === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}>
         <Stack.Screen name="(tabs)" />
@@ -89,17 +105,11 @@ function ThemedApp({ migrated }: { migrated: boolean }) {
 }
 
 export default function RootLayout() {
-  const [migrated, setMigrated] = useState(false);
-
-  useEffect(() => {
-    runMigrations().finally(() => setMigrated(true));
-  }, []);
-
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <ThemedApp migrated={migrated} />
+          <ThemedApp />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
